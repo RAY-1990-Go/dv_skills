@@ -1,6 +1,6 @@
 # DV Skills - 资深芯片验证工程师技能库
 
-本仓库是资深芯片验证工程师的经验沉淀库，源自"芯片验证日记"公众号知识体系，聚焦核心验证技术。
+本仓库是资深芯片验证工程师的经验沉淀库，源自"芯片验证日记"公众号知识体系和IMA知识库（UVM实战、UVM Primer等），聚焦核心验证技术。
 
 ## 核心能力
 
@@ -56,6 +56,7 @@ dv_skills/
 │   ├── amba_verification.md              # AMBA协议验证 [新增]
 │   ├── ddr_verification.md               # DDR验证指南 [新增]
 │   └── low_power_verification.md         # 低功耗验证 [新增]
+│   └── uvm_verification.md               # UVM验证实战 [新增]
 │
 └── test/
     ├── bva_examples.md                    # 边界值分析示例

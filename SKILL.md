@@ -1,6 +1,6 @@
 ---
 name: dv_skills
-description: 资深芯片验证工程师技能库。源自"芯片验证日记"公众号知识沉淀，聚焦边界值分析、功能覆盖、随机验证、覆盖率收敛、VIP使用、AMBA协议验证、低功耗验证等核心验证技术。
+description: 资深芯片验证工程师技能库。源自"芯片验证日记"公众号知识沉淀和IMA知识库（UVM实战、UVM Primer等），聚焦边界值分析、UVM/SystemVerilog验证、约束随机、功能覆盖、覆盖率收敛、VIP使用、AMBA协议验证、低功耗验证等核心验证技术。
 ---
 
 # DV Skills - 资深芯片验证工程师技能库
@@ -210,6 +210,7 @@ dv_skills/
 │   ├── amba_verification.md           # AMBA协议验证 [新增]
 │   ├── ddr_verification.md            # DDR验证指南 [新增]
 │   └── low_power_verification.md       # 低功耗验证 [新增]
+│   └── uvm_verification.md               # UVM验证实战 [新增]
 │
 └── test/
     ├── bva_examples.md                 # 边界值示例
