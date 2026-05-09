@@ -1,63 +1,87 @@
 # DV Skills - 资深芯片验证工程师技能库
 
-[[reply_to_current]]
-
-本仓库是资深芯片验证工程师的经验沉淀库，聚焦核心验证技术。
+本仓库是资深芯片验证工程师的经验沉淀库，源自"芯片验证日记"公众号知识体系，聚焦核心验证技术。
 
 ## 核心能力
 
-### 边界值分析（Boundary Value Analysis）
+### 1. 边界值分析（Boundary Value Analysis）
 **验证工程师最该掌握的基本功**
 
-边界值分析是芯片验证中最基础也最重要的技术之一。大量工程实践表明，芯片Bug往往出现在边界条件附近，而非中点区域。
+- 物理边界：硬件设计的物理限制
+- 协议边界：接口协议的时序限制
+- 配置边界：寄存器可配置范围
+- 数据边界：数据有效范围
 
-**为什么边界值更重要？**
-- 硬件设计中的溢出、翻转条件通常发生在边界
-- 协议规范的临界点容易被忽略
-- 边界条件组合产生的Corner case更难发现
+### 2. VIP使用（Verification IP）
+参考：Verification IP(VIP)使用文章汇总
 
-### 功能覆盖建模
-学习设计有效的功能覆盖模型，包括：
-- 单项覆盖点设计
-- 交叉覆盖策略
-- 状态机覆盖
-- 时序序列覆盖
+- 快速构建协议合规性测试
+- 标准接口（AXI/DDR/USB/PCIe）验证
+- VIP与DUT的桥接验证
 
-### 随机验证与约束
-掌握约束随机的核心技巧：
-- 合法域约束
-- 权重分布
-- 条件约束
-- 互斥关系
+### 3. AMBA协议验证
+参考：分享一套学习AMBA的好资料
 
-### 覆盖率收敛
-从初始验证到覆盖率收敛的完整策略：
-- 覆盖率瓶颈分析
-- 定向测试设计
-- 迭代优化方法
+- APB/AHB/AXI协议验证
+- 突发传输、Outstanding、原子操作
+- 协议一致性检查
+
+### 4. DDR/存储接口验证
+参考：SDR/DDR/LPDDR/GDDR/HBM全系列资料
+
+- DDR初始化与命令序列
+- Bank管理、刷新、时序
+- 功耗状态切换
+
+### 5. 低功耗验证
+参考：分享一些Low Power相关的好资料
+
+- 功耗状态机（PSM）
+- Isolation/Retention
+- DVFS、Power Gating
 
 ## 仓库结构
 
 ```
 dv_skills/
-├── SKILL.md                          # 主技能定义
-├── README.md                         # 本文档
-├── dv_skills.skill                   # 打包的技能文件
+├── SKILL.md                              # 主技能定义
+├── README.md                             # 本文档
+├── dv_skills.skill                       # 打包技能文件
+│
 ├── references/
-│   ├── boundary_value_analysis.md    # 边界值分析详解
-│   ├── coverage_model_design.md       # 覆盖模型设计
-│   └── verification_methodology.md   # 验证方法论
+│   ├── boundary_value_analysis.md         # 边界值分析详解
+│   ├── coverage_model_design.md          # 覆盖模型设计
+│   ├── verification_methodology.md        # 验证方法论
+│   ├── vip_usage.md                      # VIP使用指南 [新增]
+│   ├── amba_verification.md              # AMBA协议验证 [新增]
+│   ├── ddr_verification.md               # DDR验证指南 [新增]
+│   └── low_power_verification.md         # 低功耗验证 [新增]
+│
 └── test/
-    └── bva_examples.md                # 边界值分析示例
+    ├── bva_examples.md                    # 边界值分析示例
+    ├── vip_test_examples.md              # VIP测试示例 [新增]
+    └── amba_test_examples.md             # AMBA测试示例 [新增]
 ```
+
+## 来源标注
+
+本技能库内容源自"芯片验证日记"公众号的经验分享，包括但不限于：
+
+- 验证流程管理最佳实践
+- VIP使用技巧与避坑指南
+- AMBA协议深入理解
+- DDR/LPDDR验证经验
+- 低功耗验证方法
+- 实战项目分享
 
 ## 使用方法
 
 ### 在OpenClaw中加载本技能
 将本仓库克隆到你的skills目录后，可以通过以下方式触发：
 - 询问边界值分析相关问题
-- 需要验证方案设计建议
-- 覆盖率提升策略咨询
+- 需要VIP使用建议
+- AMBA/DDR协议验证咨询
+- 低功耗验证方案设计
 
 ### 本地查阅
 ```bash
@@ -66,6 +90,9 @@ git clone https://gitcode.com/MrYellowBread/dv_skills.git
 
 # 查看边界值分析参考
 cat references/boundary_value_analysis.md
+
+# 查看VIP使用指南
+cat references/vip_usage.md
 ```
 
 ## 知识积累
@@ -81,10 +108,6 @@ cat references/boundary_value_analysis.md
 ## 关联仓库
 
 - [chip-verif-reviewer](https://gitcode.com/MrYellowBread/dv_reviewer) - 芯片验证测试点评审工具
-
-## 关于作者
-
-本skill由AI与资深芯片验证工程师协作构建，融合了行业最佳实践。
 
 ---
 *持续学习，持续验证，做靠谱的芯片*

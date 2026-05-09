@@ -1,149 +1,232 @@
 ---
 name: dv_skills
-description: 资深芯片验证工程师技能库。聚焦边界值分析、功能覆盖、随机验证、覆盖率收敛等核心验证技术。当需要进行验证方案设计、测试点分析、边界条件挖掘、覆盖率提升时使用该skill。
+description: 资深芯片验证工程师技能库。源自"芯片验证日记"公众号知识沉淀，聚焦边界值分析、功能覆盖、随机验证、覆盖率收敛、VIP使用、AMBA协议验证、低功耗验证等核心验证技术。
 ---
 
 # DV Skills - 资深芯片验证工程师技能库
 
+> 本技能库内容源自"芯片验证日记"公众号知识沉淀
+
 ## 核心定位
 
-本skill是资深芯片验证工程师的经验沉淀，聚焦以下核心能力：
-- 边界值分析（Boundary Value Analysis）
-- 功能覆盖建模（Functional Coverage）
-- 随机验证与约束（Random Verification & Constraints）
-- 覆盖率收敛策略（Coverage Closure）
-- 验证计划与测试点管理
+资深芯片验证工程师的经验沉淀库，聚焦以下核心能力：
 
-## 核心话题
+| 领域 | 核心技能 |
+|------|---------|
+| 基础功 | 边界值分析、验证计划制定 |
+| 协议验证 | AMBA(AXI/AHB/APB)、DDR、VIP使用 |
+| 验证方法 | 约束随机、功能覆盖、覆盖率收敛 |
+| 系统验证 | 多模块协作、低功耗验证 |
+| 项目实践 | 验证流程管理、实战项目 |
+
+## 验证流程管理
+
+参考：芯片验证(Verification)流程管理完整指南
+
+### 验证阶段划分
+
+```
+验证生命周期
+├── 规划阶段
+│   ├── 规格分析
+│   ├── 验证计划制定
+│   └── 覆盖模型设计
+│
+├── 环境构建
+│   ├── 验证架构设计
+│   ├── VIP集成
+│   └── Reference Model开发
+│
+├── 执行阶段
+│   ├── 随机验证
+│   ├── 定向测试
+│   └── 回归测试
+│
+└── Sign-off阶段
+    ├── 覆盖率收敛
+    ├── Bug追踪
+    └── 文档归档
+```
+
+### 验证资源规划
+
+| 资源类型 | 内容 |
+|---------|------|
+| 人力 | 验证工程师数量、技能要求 |
+| 工具 | 仿真器、覆盖率工具、Emulator |
+| 时间 | 进度计划、里程碑 |
+| 硬件 | 服务器、验证板卡 |
+
+## 核心验证技术
 
 ### 1. 边界值分析（Boundary Value Analysis）
-边界值分析是验证工程师最该掌握的基本功。
 
-**核心原则：**
-- Bug往往出现在边界条件附近
-- 测试"边界值"和"边界值附近"比测试中点更有效率
-- 边界值选取：min, min-1, min+1, max, max-1, max+1, typ
+**验证工程师最该掌握的基本功**
 
-**边界值类型：**
+- 物理边界：硬件设计的物理限制
+- 协议边界：接口协议的时序限制
+- 配置边界：寄存器可配置范围
+- 数据边界：数据有效范围
 
-| 类型 | 描述 | 示例 |
-|------|------|------|
-| 物理边界 | 硬件设计的物理限制 | 32位计数器最大4,294,967,295 |
-| 协议边界 | 接口协议的时序限制 | AXI突发长度最大256 |
-| 配置边界 | 寄存器可配置范围 | 频率设置范围100MHz-2GHz |
-| 数据边界 | 数据有效范围 | 有符号数-128到127 |
+详见：`references/boundary_value_analysis.md`
 
-**边界值分析流程：**
-1. 识别输入参数的合法范围
-2. 确定边界值（min, max）
-3. 识别临界条件（overflow, underflow, wrap-around）
-4. 设计边界测试用例
-5. 验证边界行为是否符合规范
+### 2. VIP使用（Verification IP）
 
-### 2. 功能覆盖（Functional Coverage）
+参考：Verification IP(VIP)使用文章汇总
 
-**覆盖模型设计：**
-```
-covergroup cfg_reg_write;
-    option.per_instance = 1;
-    
-    // 寄存器地址覆盖
-    addr: coverpoint reg_addr {
-        bins valid[] = {[0x0000:0xFFFF]};
-        bins reserved = {0xFFFF};
-    }
-    
-    // 写数据覆盖
-    data: coverpoint write_data {
-        bins zeros = {0};
-        bins max = {'hFFFF_FFFF};
-        bins random = default;
-    }
-    
-    // 交叉覆盖
-    addr_x_data: cross addr, data;
-endgroup
-```
+**VIP应用场景：**
+- 快速构建协议合规性测试
+- 标准接口（AXI、DDR、USB、PCIe）验证
+- VIP与DUT的桥接验证
 
-**覆盖点类型：**
-- **单项覆盖（Point）**: 单个变量的值域覆盖
-- **交叉覆盖（Cross）**: 多个变量组合覆盖
-- **转换覆盖（Transition）**: 状态机状态转换覆盖
-- **顺序覆盖（Sequence）**: 时序序列覆盖
+**VIP选型考虑：**
+- 协议覆盖完整性
+- 可配置性和可扩展性
+- 技术支持与文档
 
-### 3. 随机验证与约束（Random with Constraints）
+详见：`references/vip_usage.md`
 
-**约束随机策略：**
-```systemverilog
-class trans_seq extends uvm_sequence;
-    rand bit [31:0] addr;
-    rand bit [31:0] data;
-    rand bit [2:0]  burst_len;
-    
-    constraint addr_align {
-        addr[1:0] == 2'b00;  // 4字节对齐
-        addr inside {[0x1000:0xFFFF_FFF0]};
-    }
-    
-    constraint burst_limit {
-        burst_len inside {[1:16]};
-    }
-endclass
-```
+### 3. AMBA协议验证
 
-**常见约束模式：**
-- 合法域约束（Valid Range）
-- 权重约束（Weighted Distribution）
-- 条件约束（Conditional）
-- 互斥约束（Mutual Exclusive）
+参考：分享一套学习AMBA的好资料
 
-### 4. 覆盖率收敛（Coverage Closure）
+**AMBA协议家族：**
 
-**收敛策略：**
-
-| 阶段 | 目标 | 方法 |
-|------|------|------|
-| 初始阶段 | 发现基础Bug | 随机验证+功能覆盖 |
-| 中期阶段 | 填充覆盖空洞 | 定向测试+缺陷注入 |
-| 后期阶段 | 边界Corner | 压力测试+错误注入 |
-
-**覆盖率分析：**
-1. 分析未覆盖点
-2. 识别覆盖空洞原因
-3. 设计定向测试用例
-4. 迭代直到覆盖率达标
-
-### 5. 验证层次（Verification Levels）
-
-| 层级 | 缩写 | 验证重点 |
+| 协议 | 特点 | 典型应用 |
 |------|------|---------|
-| 系统级 | ST | 多模块协作、功耗、性能 |
-| 集成级 | IT | 模块接口、协议一致性 |
-| 模块级 | BT | 功能边界、错误处理 |
-| 单元级 | UT | 信号级、状态机 |
+| APB | 简单、低功耗 | 配置寄存器、外设接口 |
+| AHB | 高性能、同步 | 处理器总线、DMA |
+| AXI | 高性能、非阻塞 | SoC互连、DDR控制器 |
+| ACE | 缓存一致性 | 多核系统、CCI |
+| CHI | 复杂、层次化 | 先进SoC互连 |
 
-## 快速使用
+**AXI验证重点：**
+- 突发传输：长度、尺寸、类型组合
+- 地址对齐：不同size的对齐要求
+- 握手信号：VALID/READY时序
+- 读写通道：独立通道、 Outstanding
+- 原子操作：LOCK、exclusive访问
 
-### 当需要进行边界值分析时：
-1. 识别输入/配置参数
-2. 确定 min, max, typ 值
-3. 识别临界条件（overflow/underflow）
-4. 生成边界测试用例
+详见：`references/amba_verification.md`
 
-### 当需要提升覆盖率时：
-1. 运行仿真获取覆盖率报告
-2. 分析未覆盖点和覆盖空洞
-3. 设计定向测试用例
-4. 重新仿真验证
+### 4. DDR/存储接口验证
 
-### 当需要设计验证方案时：
-1. 分析设计规格
-2. 划分验证层次
-3. 定义覆盖模型
-4. 制定验证计划
+参考：SDR/DDR/LPDDR/GDDR/HBM全系列资料
 
-## 参考资料
+**DDR验证要点：**
+- 初始化序列：功率限制、ZQ校准
+- 刷新操作：自动刷新、自刷新
+- bank管理：行激活、预充电
+- 突发传输：BL4、BL8、自动预充电
+- 时序参数：tRCD、tRP、tCL
 
-- `references/boundary_value_analysis.md` - 边界值分析详解
-- `references/coverage_model_design.md` - 覆盖模型设计指南
-- `references/verification_methodology.md` - 验证方法论
+详见：`references/ddr_verification.md`
+
+### 5. 低功耗验证
+
+参考：分享一些Low Power相关的好资料
+
+**低功耗设计技术：**
+
+| 技术 | 描述 | 验证重点 |
+|------|------|---------|
+| Clock Gating | 时钟门控 | 使能逻辑、功能正确性 |
+| Power Gating | 电源关断 |  retention、isolation |
+| DVFS | 动态电压频率调节 | 电压/频率切换序列 |
+| DVS | 动态电压调节 | 电压变化路径 |
+| Multi-Vth | 多阈值设计 | 泄漏功耗vs性能 |
+
+**低功耗验证检查：**
+- 功耗状态机（PSM）转换完整性
+- Retention寄存器正确性
+- Isolation cell功能
+- Level Shifter正确性
+- 复位释放顺序
+
+详见：`references/low_power_verification.md`
+
+### 6. 功能覆盖与收敛
+
+**覆盖模型设计原则：**
+
+1. **分层覆盖**
+   - 系统级：使用场景、数据流
+   - 集成级：接口协议、模块协作
+   - 模块级：功能点、边界条件
+
+2. **覆盖点类型**
+   - 单项覆盖（Coverpoint）
+   - 交叉覆盖（Cross）
+   - 转换覆盖（Transition）
+   - 序列覆盖（Sequence）
+
+3. **覆盖率收敛策略**
+   ```
+   初始验证 → 随机发现 → 定向补充 → 迭代优化
+   ```
+
+详见：`references/coverage_model_design.md`
+
+## 实战项目参考
+
+参考：分享几个好的验证项目（从易到难）
+
+### 项目难度分级
+
+| 级别 | 项目类型 | 技能要求 |
+|------|---------|---------|
+| 入门 | 基础模块验证 | UVM基础、覆盖模型 |
+| 中级 | 接口协议验证 | AMBA、DDR、VIP |
+| 高级 | 复杂系统验证 | 层次化、Low Power |
+| 专家 | 全芯片验证 | 系统集成、功耗 |
+
+### 推荐学习路径
+
+```
+1. 基础：APB/AHB模块验证
+   ↓
+2. 进阶：AXI接口验证
+   ↓
+3. 专项：DDR存储验证
+   ↓
+4. 系统：多模块集成验证
+   ↓
+5. 高级：低功耗验证
+```
+
+## 知识体系
+
+```
+dv_skills/
+├── SKILL.md                           # 主技能定义
+├── README.md                          # 文档说明
+├── dv_skills.skill                    # 打包技能文件
+│
+├── references/
+│   ├── boundary_value_analysis.md      # 边界值分析
+│   ├── coverage_model_design.md        # 覆盖模型设计
+│   ├── verification_methodology.md     # 验证方法论
+│   ├── vip_usage.md                   # VIP使用指南 [新增]
+│   ├── amba_verification.md           # AMBA协议验证 [新增]
+│   ├── ddr_verification.md            # DDR验证指南 [新增]
+│   └── low_power_verification.md       # 低功耗验证 [新增]
+│
+└── test/
+    ├── bva_examples.md                 # 边界值示例
+    ├── vip_test_examples.md           # VIP测试示例 [新增]
+    └── amba_test_examples.md          # AMBA测试示例 [新增]
+```
+
+## 来源标注
+
+本技能库内容主要源自"芯片验证日记"公众号的经验分享，包括但不限于：
+
+- 验证流程管理最佳实践
+- VIP使用技巧与避坑指南
+- AMBA协议深入理解
+- DDR/LPDDR验证经验
+- 低功耗验证方法
+- 实战项目分享
+
+---
+*持续学习，持续验证，做靠谱的芯片*
