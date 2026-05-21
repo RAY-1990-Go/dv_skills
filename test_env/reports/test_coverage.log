@@ -1,0 +1,12 @@
+=== Test 4: Content Coverage ===
+Checking 6 topic categories...
+
+[PASS] Coverage (found in 5 file(s))
+[PASS] Boundary (found in 4 file(s))
+[PASS] AMBA (found in 10 file(s))
+[PASS] Register (found in 4 file(s))
+[PASS] SystemVerilog (found in 14 file(s))
+[PASS] UVM (found in 14 file(s))
+
+Topics covered: 6/6
+SCORE: 100/100
