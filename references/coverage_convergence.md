@@ -1,6 +1,5 @@
 # 覆盖率收敛方法论
 
-> 来源：芯片验证日记 + Verification Academy + Mentorgraphics Questa Coverage
 > 适用：芯片前端验证，覆盖率sign-off
 
 ---
@@ -532,13 +531,3 @@ endclass
 ```
 
 ---
-
-## 参考来源
-
-- Mentor Questa Coverage Cookbook (Siemens EDA)
-- Synopsys VCS Coverage Timeline User Guide
-- Verification Academy - Coverage Methodology
-- 芯片验证日记 - 覆盖率收敛专题
-
----
-*本文件为芯片验证技能库补充内容，聚焦覆盖率收敛方法论与实践*

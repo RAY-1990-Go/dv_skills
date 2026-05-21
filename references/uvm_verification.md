@@ -1,6 +1,5 @@
 # UVM 核心技术文档
 
-> 来源：《UVM实战》(张强) - 电子与嵌入式系统设计丛书
 > 提取自 /tmp/dv_docs/uvm_shizhan.pdf
 
 ---

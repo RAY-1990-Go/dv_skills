@@ -1,6 +1,5 @@
 # UVM 进阶：Factory/Phase/Objection/Config_db/Sequence
 
-> 来源：UVM实战(Springer) + 芯片验证日记 + Accellera UVM Spec
 > 适用：芯片前端验证，UVM 环境深度定制
 
 ---
@@ -638,13 +637,3 @@ endclass
 ```
 
 ---
-
-## 参考来源
-
-- 《UVM实战》(张强) - 第2~5章核心机制
-- Accellera UVM 1.2 Language Reference Manual
-- 《SystemVerilog for Verification》- Chris Spear
-- 芯片验证日记 - UVM 进阶专题
-
----
-*本文件为芯片验证技能库补充内容，聚焦 UVM 深度机制与高级用法*

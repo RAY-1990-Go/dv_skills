@@ -1,6 +1,5 @@
 # EDA 工具使用指南 (VCS / Questa / Verdi)
 
-> 来源：Synopsys VCS文档 + Siemens Questa文档 + 芯片验证日记
 > 适用：芯片前端验证，EDA工具熟练使用
 
 ---
@@ -43,7 +42,7 @@ vcs -sverilog -f filelist.f \
 ```bash
 #!/bin/bash
 # vcs_compile.sh
-# 来源: 芯片验证日记 - EDA工具系列
+
 
 UVM_HOME=${UVM_HOME:-/path/to/uvm-1.2}
 WORK=work
@@ -402,7 +401,7 @@ server.set_max_quit_count(10);  // 10个error后退出
 ```bash
 #!/bin/bash
 # regress.sh
-# 来源: 芯片验证日记
+
 
 TESTS="test_basic test_random test_constraint test_error"
 CM_DIR="./coverage"
@@ -429,13 +428,3 @@ urg -dir ${CM_DIR}/*.cm -report ${CM_DIR}/merged_report
 ```
 
 ---
-
-## 参考来源
-
-- Synopsys VCS User Guide
-- Siemens Questa(Modelsim) User Manual
-- Synopsys Verdi User Guide
-- 芯片验证日记 - EDA工具系列
-
----
-*本文件为芯片验证技能库补充内容，聚焦主流 EDA 工具的 UVM 实战使用技巧*

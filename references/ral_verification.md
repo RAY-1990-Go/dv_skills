@@ -1,6 +1,5 @@
 # 寄存器验证（RAL Model）
 
-> 来源：UVM实战 + ARM IHI 0022 (AMBA RAL Spec) + 芯片验证日记
 > 适用：芯片前端验证，寄存器验证与RAL模型
 
 ---
@@ -53,7 +52,7 @@ uvm_reg_block (顶层块)
 ### 2.1 单个寄存器
 
 ```systemverilog
-// 来源: UVM RAL 最佳实践
+
 class ctrl_reg extends uvm_reg;
     // 寄存器位域定义
     rand uvm_reg_field en;       // bit[0]:   使能
@@ -523,13 +522,3 @@ endclass
 ```
 
 ---
-
-## 参考来源
-
-- 《UVM实战》(张强) - 第10章寄存器模型
-- ARM IHI 0022 - AMBA Register Layout Specification
-- Accellera UVM Reg Model Reference
-- 芯片验证日记 - 寄存器验证专题
-
----
-*本文件为芯片验证技能库补充内容，聚焦寄存器验证方法与RAL模型实践*

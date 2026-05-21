@@ -11,8 +11,6 @@ description: |
   (5) CDC跨时钟域验证
   (6) EDA工具使用（VCS/Questa/Verdi）
   (7) 芯片验证测试点评审、覆盖率收敛
-
-  内容源自芯片验证日记公众号、UVM实战等业界资料。
 ---
 
 # DV Skills - 芯片前端验证工程师技能库
@@ -81,10 +79,6 @@ dv_skills/
 
 配合 `chip-verif-reviewer` skill 可对测试点进行分层评审（ST/IT/BT/UT），
 补充完善验证 checklist，参考 `skills/chip-verif-reviewer/SKILL.md`。
-
-## 来源
-
-芯片验证日记公众号 · 《UVM实战》(张强) · Accellera UVM LRM · ARM AMBA Spec
 
 ---
 *持续学习，持续验证*

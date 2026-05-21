@@ -1,6 +1,5 @@
 # CDC 验证（跨时钟域验证）
 
-> 来源：芯片验证日记 + Syncworks CDC 论文 + Siemens JasperGold CDC
 > 适用：芯片前端验证，跨时钟域设计验证
 
 ---
@@ -107,7 +106,7 @@ endclass
 
 ```systemverilog
 // 格雷码同步器（适合指针）
-// 来源: CDC 设计最佳实践
+
 module gray_cdc_ptr (
     input  wire clk_a,
     input  wire clk_b,
@@ -434,7 +433,7 @@ endclass
 
 ```bash
 # 运行 CDC 静态检查
-# 来源: Siemens JasperGold CDC User Guide
+
 jdv -cdc design.v -top top_module -out cdc_run
 
 # 关键 CDC 规则
@@ -502,13 +501,3 @@ endclass
 ```
 
 ---
-
-## 参考来源
-
-- 《Clock Domain Crossing (CDC) Design & Verification Techniques》- Clint Ouyang (Syncworks)
-- Siemens JasperGold CDC Application Note
-- Mentor Graphics Questa CDC User Guide
-- 芯片验证日记 - CDC 验证专题
-
----
-*本文件为芯片验证技能库补充内容，聚焦跨时钟域验证方法与CDC检查实践*

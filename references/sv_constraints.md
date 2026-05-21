@@ -1,6 +1,5 @@
 # SystemVerilog 约束随机技巧
 
-> 来源：芯片验证日记 + UVM实战 + SnPS(SystemVerilog LRM)
 > 适用：芯片前端验证、UVM环境构建
 
 ---
@@ -533,7 +532,7 @@ endtask
 ### 8.1 AXI4 协议验证中的完整约束
 
 ```systemverilog
-// 来源: AXI4 协议验证实践
+
 // 文件: refs/axi_constrained_random.sv
 
 class axi_txn extends uvm_sequence_item;
@@ -599,7 +598,7 @@ endclass
 ### 8.2 DDR 刷新序列约束
 
 ```systemverilog
-// 来源: DDR 验证实战
+
 class ddr_refresh_seq extends uvm_sequence_item;
     typedef enum { REFRESH, SELF_REFRESH, SELF_REFRESH_EXIT, IDLE } refresh_state_t;
     rand refresh_state_t state;
@@ -627,13 +626,3 @@ endclass
 ```
 
 ---
-
-## 参考来源
-
-- 《UVM实战》(张强) - 第3章约束随机
-- SystemVerilog LRM (IEEE 1800-2017) - 约束语言规范
-- 《Writing Testbenches using SystemVerilog》- Janick Bergeron
-- 芯片验证日记 - 约束随机专题
-
----
-*本文件为芯片验证技能库补充内容，聚焦 SystemVerilog 约束随机核心技巧*
