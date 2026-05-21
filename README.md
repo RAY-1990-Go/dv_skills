@@ -97,3 +97,9 @@ cat references/vip_usage.md
 
 ---
 *持续学习，持续验证，做靠谱的芯片*
+
+## 测试
+
+dv_skills 使用自动化测试框架验证技能库质量。
+
+详见 [test_env/README.md](test_env/README.md)。
