@@ -1,6 +1,6 @@
 # UVM 核心技术文档
 
-> 提取自 /tmp/dv_docs/uvm_shizhan.pdf
+> 来源：《UVM实战》PDF
 
 ---
 
