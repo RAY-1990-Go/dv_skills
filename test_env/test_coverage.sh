@@ -47,6 +47,8 @@ TOPICS=(
     "VIP|vip_usage.md|VIP,agent,scoreboard,BFM"
     "边界值|boundary_value_analysis.md|边界,min,max,边界值"
     "验证方法论|verification_methodology.md|ST,IT,BT,UT"
+    "Scoreboard|scoreboard_refmodel.md|scoreboard,reference model,比对,DPI-C"
+    "vplan与回归|vplan_regression.md|vplan,回归,覆盖率,seed"
 )
 
 BAD=""
@@ -63,7 +65,7 @@ for row in "${TOPICS[@]}"; do
     done
     [ -z "$MISS" ] || BAD="$BAD ${name}(缺:$MISS)"
 done
-[ -z "$BAD" ]; check "14 个主题均在对应文档中覆盖" $? "覆盖不足:$BAD"
+[ -z "$BAD" ]; check "16 个主题均在对应文档中覆盖" $? "覆盖不足:$BAD"
 
 # 每篇文档必须有目录或概述，便于渐进式检索
 NO_NAV=""

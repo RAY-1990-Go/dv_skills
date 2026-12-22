@@ -2,6 +2,15 @@
 
 本文件记录 dv_skills 的内容变更；版本号同步维护在 `SKILL.md` 的 front matter。
 
+## 1.2.0 - 2026-12-22
+
+### Added（内容补齐）
+
+- 新增 `references/scoreboard_refmodel.md`：scoreboard 与 reference model 职责划分、三种比对架构（按序/按 key/算法级）、最小可用 scoreboard、AXI 按 ID 乱序比对、参考模型三层选择、DPI-C 接入、读写共享存储模型、错误响应与背压、9 类常见错误写法、检查清单
+- 新增 `references/vplan_regression.md`：vplan 四层映射（特性→测试点→用例→覆盖 bin）、vplan 表格模板、六类测试点拆解方法、三类覆盖率与 waiver 管理、回归目录结构、Makefile/run_one.sh 模板、失败判定优先级与分类、回归汇总与 sign-off 条件、8 条反模式
+- `SKILL.md`：知识结构、Phase 0 场景匹配、Phase 2 交付物、知识领域索引同步加入两篇新文档
+- 覆盖率检查扩展为 16 个主题
+
 ## 1.1.0 - 2026-12-22
 
 ### Fixed（技术错误）
