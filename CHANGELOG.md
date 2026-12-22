@@ -2,6 +2,13 @@
 
 本文件记录 dv_skills 的内容变更；版本号同步维护在 `SKILL.md` 的 front matter。
 
+## 1.4.0 - 2026-12-22
+
+### Added
+
+- 新增 `references/riscv_verification.md`：7 款开源核选型对比（PicoRV32/Ibex/VexRiscv/Rocket/BOOM/CVA6/SweRV）、最小可运行环境组件、CPU 跑起来的五步（时钟复位→镜像加载→复位握手→crt0 接管→结束判定）、复位向量对照、`boot_ctrl` 与 `boot_smoke_test` 示例、crt0 与链接脚本、镜像生成与 tohost 约定、ISS 后端语义与反模式、四种结束判定、启动失败分层定位、启动断言与 ISA/CSR/中断验证点、RVFI 逐指令比对、riscv-tests 与覆盖率模型、10 类挂死现象、检查清单
+- 覆盖率检查扩展为 18 个主题
+
 ## 1.3.0 - 2026-12-22
 
 ### Added

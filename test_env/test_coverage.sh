@@ -50,6 +50,7 @@ TOPICS=(
     "Scoreboard|scoreboard_refmodel.md|scoreboard,reference model,比对,DPI-C"
     "vplan与回归|vplan_regression.md|vplan,回归,覆盖率,seed"
     "PCIe|pcie_verification.md|PCIe,TLP,LTSSM,Completion"
+    "RISC-V|riscv_verification.md|RISC-V,复位,镜像,ISA"
 )
 
 BAD=""
@@ -66,7 +67,7 @@ for row in "${TOPICS[@]}"; do
     done
     [ -z "$MISS" ] || BAD="$BAD ${name}(缺:$MISS)"
 done
-[ -z "$BAD" ]; check "17 个主题均在对应文档中覆盖" $? "覆盖不足:$BAD"
+[ -z "$BAD" ]; check "18 个主题均在对应文档中覆盖" $? "覆盖不足:$BAD"
 
 # 每篇文档必须有目录或概述，便于渐进式检索
 NO_NAV=""
