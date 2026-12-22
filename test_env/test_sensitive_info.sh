@@ -1,81 +1,86 @@
-#!/bin/bash
-# test_sensitive_info.sh - 敏感信息扫描
-# 100分制
+#!/usr/bin/env bash
+# test_sensitive_info.sh - 敏感信息与可移植性扫描
+set -u
 
-REF_DIR="/root/.openclaw/workspace/dv_skills/references"
-SKILL_FILE="/root/.openclaw/workspace/dv_skills/SKILL.md"
-SCORE=100
-ERRORS=()
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 
-# 敏感词列表（真正的敏感内容）
-sensitive_patterns=(
-    "芯片验证日记"
-    "IMA知识库"
-    "授权"
-    "版权所有"
+PASS=0; FAIL=0; FAILED=()
+
+check() {
+    if [ "$2" -eq 0 ]; then
+        PASS=$((PASS + 1)); printf '[PASS] %s\n' "$1"
+    else
+        FAIL=$((FAIL + 1)); FAILED+=("$1 -- ${3:-}")
+        printf '[FAIL] %s -- %s\n' "$1" "${3:-}"
+    fi
+}
+
+finish() {
+    total=$((PASS + FAIL)); score=0
+    [ "$total" -gt 0 ] && score=$((PASS * 100 / total))
+    printf '\nRESULT: pass=%d fail=%d score=%d/100\n' "$PASS" "$FAIL" "$score"
+    if [ "$FAIL" -gt 0 ]; then
+        echo "FAILED CHECKS:"
+        for d in "${FAILED[@]}"; do echo "  - $d"; done
+        exit 1
+    fi
+    exit 0
+}
+
+echo "=== Test 6: 敏感信息扫描 ==="
+
+OUT=$(python - "$ROOT_DIR" <<'PY'
+import glob, io, os, re, sys
+
+root = sys.argv[1]
+files = sorted(glob.glob(os.path.join(root, 'SKILL.md')) +
+               glob.glob(os.path.join(root, 'README.md')) +
+               glob.glob(os.path.join(root, 'references', '*.md')) +
+               glob.glob(os.path.join(root, 'test', '*.md')))
+
+checks = {
+    '绝对路径（/root、/home、盘符）': re.compile(r'/root/|/home/[a-z]|[A-Za-z]:.{1,2}Users'),
+    '内网 IP': re.compile(r'\b(10\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}|192\.168)\.\d{1,3}\b'),
+    '邮箱': re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+'),
+    '密钥/Token': re.compile(r'ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|password\s*[:=]\s*\S+', re.I),
+    '内部/版权标记': re.compile(r'版权所有|机密|内部资料|芯片验证日记|IMA知识库'),
+}
+
+allow_email = re.compile(r'@(example\.com|users\.noreply\.github\.com)$')
+problems = []
+
+for path in files:
+    rel = os.path.relpath(path, root)
+    for i, line in enumerate(io.open(path, encoding='utf-8'), 1):
+        for name, pat in checks.items():
+            for m in pat.finditer(line):
+                if name == '邮箱':
+                    if allow_email.search(m.group(0)):
+                        continue
+                if name == '绝对路径' and '/home/' in line and 'usr' in line:
+                    continue
+                problems.append('%s:%d %s: %s' % (rel, i, name, m.group(0)[:60]))
+        # 非 blockquote 的来源标注（blockquote 视为公开出处说明）
+        if re.match(r'^\s*(来源|参考)[:：]', line):
+            problems.append('%s:%d 行首来源标注: %s' % (rel, i, line.strip()[:60]))
+
+if problems:
+    for p in problems[:15]:
+        print(p)
+    if len(problems) > 15:
+        print('... 其余 %d 处省略' % (len(problems) - 15))
+    sys.exit(1)
+print('未发现绝对路径/内网地址/密钥/内部版权标记')
+PY
 )
+check "无敏感信息与硬编码路径" $? "$(echo "$OUT" | head -3 | tr '\n' ' ')"
 
-# 检查 SKILL.md
-for pattern in "${sensitive_patterns[@]}"; do
-    result=$(grep -nE "$pattern" "$SKILL_FILE" 2>/dev/null || true)
-    if [[ -n "$result" ]]; then
-        ERRORS+=("SKILL.md contains sensitive pattern '$pattern': $result")
-        SCORE=$((SCORE - 15))
-    fi
-done
-
-# 检查 "来源：" 开头行（非 blockquote）
-result=$(grep -nE "^来源：" "$SKILL_FILE" 2>/dev/null || true)
-if [[ -n "$result" ]]; then
-    ERRORS+=("SKILL.md contains '来源：' attribution: $result")
-    SCORE=$((SCORE - 15))
+# 文档内不出现被引用书籍的物理文件名（版权风险较低，但仍给出提示）
+if grep -rqE '《UVM实战》|《UVM 实战》' "$ROOT_DIR"/references/*.md 2>/dev/null; then
+    echo "[WARN] 文档提到《UVM实战》，请确认仅为引用说明、未大段复制原文"
+else
+    echo "[INFO] 未发现书籍原文引用标注"
 fi
 
-# 检查 "参考：" 开头行（非 blockquote）
-result=$(grep -nE "^参考：" "$SKILL_FILE" 2>/dev/null || true)
-if [[ -n "$result" ]]; then
-    ERRORS+=("SKILL.md contains '参考：' reference: $result")
-    SCORE=$((SCORE - 15))
-fi
-
-# 检查所有 references 文件
-# 排除 blockquote (> 开头) 的提取标注行（这些是公开文档属性，不是隐私泄露）
-while IFS= read -r f; do
-    fname=$(basename "$f")
-    for pattern in "${sensitive_patterns[@]}"; do
-        result=$(grep -nE "$pattern" "$f" 2>/dev/null || true)
-        if [[ -n "$result" ]]; then
-            ERRORS+=("$fname: contains '$pattern': $(echo "$result" | head -1)")
-            SCORE=$((SCORE - 5))
-        fi
-    done
-    
-    # 检查 "来源：" 开头行（非 blockquote）
-    result=$(grep -nE "^来源：" "$f" 2>/dev/null || true)
-    if [[ -n "$result" ]]; then
-        ERRORS+=("$fname: contains '来源：' marker: $(echo "$result" | head -1)")
-        SCORE=$((SCORE - 5))
-    fi
-    
-    # 检查 "参考：" 开头行（非 blockquote）
-    result=$(grep -nE "^参考：" "$f" 2>/dev/null || true)
-    if [[ -n "$result" ]]; then
-        ERRORS+=("$fname: contains '参考：' marker: $(echo "$result" | head -1)")
-        SCORE=$((SCORE - 5))
-    fi
-done < <(find "$REF_DIR" -name "*.md")
-
-# 确保分数不低于0
-[[ $SCORE -lt 0 ]] && SCORE=0
-
-# 输出结果
-echo "=== Test 6: Sensitive Information Scan ==="
-echo "SCORE: $SCORE/100"
-if [[ ${#ERRORS[@]} -gt 0 ]]; then
-    echo "ERRORS:"
-    for e in "${ERRORS[@]}"; do
-        echo "  - $e"
-    done
-fi
-
-exit 0
+finish

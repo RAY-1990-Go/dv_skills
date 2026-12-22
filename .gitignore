@@ -1,0 +1,3 @@
+test_env/reports/
+__pycache__/
+*.pyc

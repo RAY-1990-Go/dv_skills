@@ -1,53 +1,85 @@
-#!/bin/bash
-# test_coverage.sh - 内容覆盖率测试
-# 100分制
+#!/usr/bin/env bash
+# test_coverage.sh - 主题覆盖检查（主题必须落在对应文档，且关键词齐全）
+set -u
 
-REF_DIR="/root/.openclaw/workspace/dv_skills/references"
-SCORE=100
-ERRORS=()
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(dirname "$SCRIPT_DIR")"
+REF_DIR="$ROOT_DIR/references"
 
-# 定义主题和关键词
-declare -A topics=(
-    ["UVM"]="factory|phase|objection|sequence|config_db"
-    ["SystemVerilog"]="rand|constraint|interface|class"
-    ["Coverage"]="covergroup|coverpoint|cross"
-    ["AMBA"]="AXI|AHB|APB"
-    ["Register"]="ral|register model"
-    ["Boundary"]="boundary"
+PASS=0; FAIL=0; FAILED=()
+
+check() {
+    if [ "$2" -eq 0 ]; then
+        PASS=$((PASS + 1)); printf '[PASS] %s\n' "$1"
+    else
+        FAIL=$((FAIL + 1)); FAILED+=("$1 -- ${3:-}")
+        printf '[FAIL] %s -- %s\n' "$1" "${3:-}"
+    fi
+}
+
+finish() {
+    total=$((PASS + FAIL)); score=0
+    [ "$total" -gt 0 ] && score=$((PASS * 100 / total))
+    printf '\nRESULT: pass=%d fail=%d score=%d/100\n' "$PASS" "$FAIL" "$score"
+    if [ "$FAIL" -gt 0 ]; then
+        echo "FAILED CHECKS:"
+        for d in "${FAILED[@]}"; do echo "  - $d"; done
+        exit 1
+    fi
+    exit 0
+}
+
+echo "=== Test 4: 主题覆盖 ==="
+
+# 主题|文档|必须出现的关键词（逗号分隔）
+TOPICS=(
+    "UVM基础|uvm_verification.md|factory,phase,objection,sequence,config_db"
+    "UVM进阶|uvm_advanced.md|phase,objection,config_db,factory"
+    "SV约束|sv_constraints.md|constraint,dist,solve before,rand"
+    "覆盖模型|coverage_model_design.md|covergroup,coverpoint,cross,bins"
+    "覆盖率收敛|coverage_convergence.md|收敛,缺口,sign-off,覆盖"
+    "RAL|ral_verification.md|uvm_reg,mirror,predict,access"
+    "CDC|cdc_verification.md|亚稳态,异步FIFO,握手,同步器"
+    "AMBA|amba_verification.md|APB,AHB,AXI,握手"
+    "DDR|ddr_verification.md|ACT,PRE,REF,MRS"
+    "低功耗|low_power_verification.md|UPF,isolation,retention,PSM"
+    "EDA工具|eda_tool_guide.md|vcs,vlog,vsim,urg"
+    "VIP|vip_usage.md|VIP,agent,scoreboard,BFM"
+    "边界值|boundary_value_analysis.md|边界,min,max,边界值"
+    "验证方法论|verification_methodology.md|ST,IT,BT,UT"
 )
 
-total_topics=${#topics[@]}
-covered=0
-
-echo "=== Test 4: Content Coverage ==="
-echo "Checking ${total_topics} topic categories..."
-echo ""
-
-for topic in "${!topics[@]}"; do
-    keyword="${topics[$topic]}"
-    files_with_keyword=$(grep -rlE "$keyword" "$REF_DIR"/*.md 2>/dev/null | wc -l)
-    if [[ $files_with_keyword -gt 0 ]]; then
-        echo "[PASS] $topic (found in $files_with_keyword file(s))"
-        covered=$((covered + 1))
-    else
-        echo "[FAIL] $topic (keyword: $keyword)"
-        ERRORS+=("Topic not covered: $topic")
-        SCORE=$((SCORE - 15))
+BAD=""
+for row in "${TOPICS[@]}"; do
+    IFS='|' read -r name file kws <<< "$row"
+    if [ ! -f "$REF_DIR/$file" ]; then
+        BAD="$BAD ${name}(缺文件)"
+        continue
     fi
-done
-
-echo ""
-echo "Topics covered: $covered/${total_topics}"
-
-# 确保分数不低于0
-[[ $SCORE -lt 0 ]] && SCORE=0
-
-echo "SCORE: $SCORE/100"
-if [[ ${#ERRORS[@]} -gt 0 ]]; then
-    echo "ERRORS:"
-    for e in "${ERRORS[@]}"; do
-        echo "  - $e"
+    MISS=""
+    IFS=',' read -ra arr <<< "$kws"
+    for k in "${arr[@]}"; do
+        grep -qi -- "$k" "$REF_DIR/$file" || MISS="$MISS $k"
     done
-fi
+    [ -z "$MISS" ] || BAD="$BAD ${name}(缺:$MISS)"
+done
+[ -z "$BAD" ]; check "14 个主题均在对应文档中覆盖" $? "覆盖不足:$BAD"
 
-exit 0
+# 每篇文档必须有目录或概述，便于渐进式检索
+NO_NAV=""
+for f in "$REF_DIR"/*.md; do
+    [ -f "$f" ] || continue
+    grep -qE '^(## 目录|## 概述|## 1\.|# )' "$f" || NO_NAV="$NO_NAV $(basename "$f")"
+done
+[ -z "$NO_NAV" ]; check "每篇文档有目录/概述结构" $? "缺少导航:$NO_NAV"
+
+# 代码示例与检查清单的体量下限（避免只剩标题）
+SHORT=""
+for f in "$REF_DIR"/*.md; do
+    [ -f "$f" ] || continue
+    lines=$(wc -l < "$f" | tr -d ' ')
+    [ "$lines" -ge 200 ] || SHORT="$SHORT $(basename "$f")(${lines}行)"
+done
+[ -z "$SHORT" ]; check "每篇文档 >= 200 行" $? "内容过薄:$SHORT"
+
+finish

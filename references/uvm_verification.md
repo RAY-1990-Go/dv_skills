@@ -312,7 +312,7 @@ class my_sequence extends uvm_sequence #(my_transaction);
         repeat(10) begin
             `uvm_do(m_trans)  // 创建、随机化、发送transaction
         end
-    endfunction
+    endtask
     
     `uvm_object_utils(my_sequence)
 endclass
@@ -435,7 +435,7 @@ class case0_sequence extends uvm_sequence #(my_transaction);
             `uvm_do(cseq)
             `uvm_do(lseq)
         end
-    endfunction
+    endtask
 endclass
 ```
 
@@ -451,7 +451,7 @@ class virtual_sequence extends uvm_sequence;
             seq1.start(sequencer1);
             seq2.start(sequencer2);
         join
-    endfunction
+    endtask
 endclass
 ```
 
@@ -509,7 +509,7 @@ class A extends uvm_component;
             assert(tr.randomize());
             A_port.put(tr);
         end
-    endfunction
+    endtask
 endclass
 
 // component B 接收
@@ -523,7 +523,7 @@ class B extends uvm_component;
     task main_phase(uvm_phase phase);
         my_transaction tr;
         B_export.get(tr);
-    endfunction
+    endtask
 endclass
 
 // 连接

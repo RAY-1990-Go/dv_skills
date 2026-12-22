@@ -1,71 +1,68 @@
-#!/bin/bash
-# test_trigger.sh - 技能触发条件测试
-# 100分制
+#!/usr/bin/env bash
+# test_trigger.sh - 技能触发条件与定位检查
+set -u
 
-SKILL_FILE="/root/.openclaw/workspace/dv_skills/SKILL.md"
-SCORE=100
-ERRORS=()
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(dirname "$SCRIPT_DIR")"
+SKILL_FILE="$ROOT_DIR/SKILL.md"
 
-# 检查 description 不包含具体工具/厂商锁定词汇
-# 列出可能的锁定词汇（不一定是错误，但需要检查）
-locked_terms=("Synopsys" "Cadence" "Mentor" "Synopsys" "Verisity" "Specman" "e" "Specman" "VManager" "DVT" " Verdi " "VC" "DC")
-found_locked=()
-for term in "${locked_terms[@]}"; do
-    if grep -qi "$term" "$SKILL_FILE"; then
-        found_locked+=("$term")
+PASS=0; FAIL=0; FAILED=()
+
+check() {
+    if [ "$2" -eq 0 ]; then
+        PASS=$((PASS + 1)); printf '[PASS] %s\n' "$1"
+    else
+        FAIL=$((FAIL + 1)); FAILED+=("$1 -- ${3:-}")
+        printf '[FAIL] %s -- %s\n' "$1" "${3:-}"
     fi
-done
+}
 
-# 注意：EDAKit使用是合理的（VCS/Questa/Verdi是行业标准术语）
-# 检查是否有厂商绑定问题
-vendor_specific=()
-[[ -n $(grep -iE "synopsys|cadence|mentor" "$SKILL_FILE" | grep -vE "VCS|Questa|Verdi|NCSim" || true) ]] && vendor_specific+=("potential vendor lock-in terms")
-
-# 检查描述是否面向方法论（包含方法论关键词）
-methodology_terms=("验证方法|验证流程|测试点|覆盖率|随机|约束|验证计划|评审|sign-off")
-has_methodology=0
-for term in "${methodology_terms[@]}"; do
-    if grep -qE "$term" "$SKILL_FILE"; then
-        has_methodology=1
-        break
+finish() {
+    total=$((PASS + FAIL)); score=0
+    [ "$total" -gt 0 ] && score=$((PASS * 100 / total))
+    printf '\nRESULT: pass=%d fail=%d score=%d/100\n' "$PASS" "$FAIL" "$score"
+    if [ "$FAIL" -gt 0 ]; then
+        echo "FAILED CHECKS:"
+        for d in "${FAILED[@]}"; do echo "  - $d"; done
+        exit 1
     fi
-done
-if [[ $has_methodology -eq 0 ]]; then
-    ERRORS+=("Description lacks methodology focus")
-    SCORE=$((SCORE - 15))
+    exit 0
+}
+
+echo "=== Test 5: 触发条件 ==="
+
+FM=$(awk 'NR==1 && $0=="---"{inside=1; next} inside && $0=="---"{exit} inside{print}' "$SKILL_FILE")
+DESC=$(echo "$FM" | awk '/^description:/{d=1; sub(/^description:[[:space:]]*[|>]?[[:space:]]*/,""); if($0!="") print; next} d && /^[^[:space:]]/{d=0} d{sub(/^[[:space:]]+/,""); print}')
+
+[ -n "$DESC" ]; check "description 存在" $? "description 为空"
+
+SCENES=$(echo "$DESC" | grep -cE '^[[:space:]]*\([0-9]+\)')
+[ "$SCENES" -ge 4 ]; check "触发场景 >= 4 条（实际 $SCENES）" $? "触发场景过少"
+
+echo "$DESC" | grep -qE 'UVM|SystemVerilog|仿真|EDA|验证'
+check "description 点明验证领域" $? "缺少领域关键词"
+
+echo "$DESC" | grep -qE 'AXI|CDC|RAL|覆盖率|UVM|断言|寄存器'
+check "description 包含具体技术名词（避免泛化触发）" $? "只有泛化描述"
+
+if echo "$DESC" | grep -qiE 'Synopsys|Cadence|Mentor'; then
+    VENDOR=1
+else
+    VENDOR=0
 fi
+check "description 无厂商锁定（VCS/Questa/Verdi 属标准术语）" $VENDOR "出现厂商名"
 
-# 检查技能定位清晰（包含验证领域关键词）
-domain_terms=("UVM|SystemVerilog|EDA|验证|仿真|断言")
-has_domain=0
-for term in "${domain_terms[@]}"; do
-    if grep -qE "$term" "$SKILL_FILE"; then
-        has_domain=1
-        break
-    fi
-done
-if [[ $has_domain -eq 0 ]]; then
-    ERRORS+=("Skill domain not clearly defined")
-    SCORE=$((SCORE - 15))
-fi
+echo "$DESC" | grep -qiE 'VCS|Questa|Verdi|EDA'
+check "description 覆盖工具链场景" $? "未提及工具链"
 
-# 检查 trigger 场景是否合理
-if ! grep -qE "trigger|触发" "$SKILL_FILE"; then
-    ERRORS+=("No clear trigger conditions defined")
-    SCORE=$((SCORE - 10))
-fi
+# 明确能力边界，避免被当成"什么都能做"
+grep -qE '不能做的事|❌|不做' "$SKILL_FILE"
+check "SKILL.md 写明能力边界（不能做的事）" $? "缺少边界说明"
 
-# 确保分数不低于0
-[[ $SCORE -lt 0 ]] && SCORE=0
+# 执行流程可落地：必须有阶段化流程与交付物
+grep -qE '^## Execution Flow' "$SKILL_FILE"
+check "SKILL.md 有 Execution Flow" $? "缺少执行流程"
+grep -qE 'Phase [0-9]' "$SKILL_FILE"
+check "执行流程按 Phase 分阶段" $? "无阶段划分"
 
-# 输出结果
-echo "=== Test 5: Trigger Conditions ==="
-echo "SCORE: $SCORE/100"
-if [[ ${#ERRORS[@]} -gt 0 ]]; then
-    echo "ERRORS:"
-    for e in "${ERRORS[@]}"; do
-        echo "  - $e"
-    done
-fi
-
-exit 0
+finish

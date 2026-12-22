@@ -309,9 +309,8 @@ endgroup
 
 ### 4.1 阶段1：定向用例 (Directed Tests)
 
-```systemverilog
-// 快速达到基础覆盖
-// 每个用例覆盖特定功能点
+```text
+// 测试计划示意（非可编译代码）
 
 test_basic_read():
     配置寄存器

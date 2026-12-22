@@ -7,8 +7,8 @@
 ## 目录
 
 1. [约束随机基础](#1-约束随机基础)
-2. [权重约束](#2-权重约束-dist weight)
-3. [条件约束](#3-条件约束-implication and if-else)
+2. [权重约束](#2-权重约束-dist-weight)
+3. [条件约束](#3-条件约束-implication-and-if-else)
 4. [solve before 约束](#4-solve-before-约束)
 5. [随机化失败处理](#5-随机化失败处理)
 6. [约束层次与继承](#6-约束层次与继承)

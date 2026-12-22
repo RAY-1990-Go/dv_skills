@@ -1,82 +1,132 @@
-#!/bin/bash
-# test_references.sh - References 完整性测试
-# 100分制
+#!/usr/bin/env bash
+# test_references.sh - references 完整性、断言配对、锚点与编码检查
+set -u
 
-REF_DIR="/root/.openclaw/workspace/dv_skills/references"
-SCORE=100
-ERRORS=()
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(dirname "$SCRIPT_DIR")"
+REF_DIR="$ROOT_DIR/references"
 
-# 检查 references 目录存在
-if [[ ! -d "$REF_DIR" ]]; then
-    echo "=== Test 2: References Integrity ==="
-    echo "SCORE: 0/100"
-    echo "ERROR: references directory not found"
-    exit 1
-fi
+PASS=0; FAIL=0; FAILED=()
 
-# 检查 references 数量 >= 8
-ref_count=$(find "$REF_DIR" -name "*.md" | wc -l)
-if [[ $ref_count -lt 8 ]]; then
-    ERRORS+=("Insufficient reference files: $ref_count (min 8)")
-    SCORE=$((SCORE - 20))
-fi
-
-# 检查每个 .md 文件非空（>500字节）
-empty_files=()
-while IFS= read -r f; do
-    size=$(wc -c < "$f")
-    if [[ $size -le 500 ]]; then
-        empty_files+=("$f (${size} bytes)")
+check() {
+    if [ "$2" -eq 0 ]; then
+        PASS=$((PASS + 1)); printf '[PASS] %s\n' "$1"
+    else
+        FAIL=$((FAIL + 1)); FAILED+=("$1 -- ${3:-}")
+        printf '[FAIL] %s -- %s\n' "$1" "${3:-}"
     fi
-done < <(find "$REF_DIR" -name "*.md")
-if [[ ${#empty_files[@]} -gt 0 ]]; then
-    for ef in "${empty_files[@]}"; do
-        ERRORS+=("File too small or empty: $ef")
-    done
-    SCORE=$((SCORE - ${#empty_files[@]} * 10))
-fi
+}
 
-# 检查每个文件包含代码块（至少1个 ```systemverilog 或 ```verilog）
-no_code_files=()
-while IFS= read -r f; do
-    if ! grep -qE '```(systemverilog|verilog|sv)' "$f"; then
-        no_code_files+=("$(basename "$f")")
+finish() {
+    total=$((PASS + FAIL)); score=0
+    [ "$total" -gt 0 ] && score=$((PASS * 100 / total))
+    printf '\nRESULT: pass=%d fail=%d score=%d/100\n' "$PASS" "$FAIL" "$score"
+    if [ "$FAIL" -gt 0 ]; then
+        echo "FAILED CHECKS:"
+        for d in "${FAILED[@]}"; do echo "  - $d"; done
+        exit 1
     fi
-done < <(find "$REF_DIR" -name "*.md")
-if [[ ${#no_code_files[@]} -gt 0 ]]; then
-    for nf in "${no_code_files[@]}"; do
-        ERRORS+=("No code block in: $nf")
-    done
-    SCORE=$((SCORE - ${#no_code_files[@]} * 8))
-fi
+    exit 0
+}
 
-# 检查内部锚点引用有效性（markdown 链接）
-# 收集所有定义的锚点
-all_anchors=$(grep -hE '^\[.+\]: #' "$REF_DIR"/*.md 2>/dev/null | sed 's/.*\[\([^]]*\)\]: #\([^ ]*\).*/\2/' || true)
-# 检查链接指向存在的锚点（简化版：检查 #xxx 格式是否存在）
-bad_links=()
-while IFS= read -r f; do
-    links=$(grep -oE '\[.+?\]\(#[^)]+\)' "$f" 2>/dev/null | sed 's/.*(#\([^)]*\)).*/\1/' || true)
-    for link in $links; do
-        if ! grep -qE "^#{1,6} ${link}$|^#{1,6} .*${link}" "$f" 2>/dev/null; then
-            # 可能是跨文件链接，只做简单检查
-            :
-        fi
-    done
-done < <(find "$REF_DIR" -name "*.md")
+echo "=== Test 2: references 完整性 ==="
 
-# 确保分数不低于0
-[[ $SCORE -lt 0 ]] && SCORE=0
+[ -d "$REF_DIR" ]; check "references/ 目录存在" $? "$REF_DIR 缺失"
 
-# 输出结果
-echo "=== Test 2: References Integrity ==="
-echo "Reference files found: $ref_count"
-echo "SCORE: $SCORE/100"
-if [[ ${#ERRORS[@]} -gt 0 ]]; then
-    echo "ERRORS:"
-    for e in "${ERRORS[@]}"; do
-        echo "  - $e"
-    done
-fi
+COUNT=$(find "$REF_DIR" -name '*.md' 2>/dev/null | wc -l | tr -d ' ')
+[ "$COUNT" -ge 12 ]; check "参考文档数量 >= 12" $? "实际 $COUNT 篇"
 
-exit 0
+SMALL=""
+for f in "$REF_DIR"/*.md; do
+    [ -f "$f" ] || continue
+    size=$(wc -c < "$f" | tr -d ' ')
+    [ "$size" -ge 500 ] || SMALL="$SMALL $(basename "$f")(${size}B)"
+done
+[ -z "$SMALL" ]; check "每篇文档内容非空（>= 500 字节）" $? "过小:$SMALL"
+
+NO_H1=""
+for f in "$REF_DIR"/*.md; do
+    [ -f "$f" ] || continue
+    grep -qE '^# ' "$f" || NO_H1="$NO_H1 $(basename "$f")"
+done
+[ -z "$NO_H1" ]; check "每篇文档有 H1 标题" $? "缺少 H1:$NO_H1"
+
+# 断言配对：property 必须有 assert/assume，assert 必须有定义
+OUT=$(python - "$ROOT_DIR" <<'PY'
+import glob, io, os, re, sys
+root = sys.argv[1]
+defined, used = {}, set()
+for path in sorted(glob.glob(os.path.join(root, 'references', '*.md'))):
+    for line in io.open(path, encoding='utf-8'):
+        m = re.match(r'\s*property\s+(\w+)', line)
+        if m:
+            defined.setdefault(m.group(1), []).append(os.path.basename(path))
+        for m2 in re.finditer(r'(?:assert|assume)\s+property\s*\(\s*(\w+)', line):
+            used.add(m2.group(1))
+missing = sorted(k for k in defined if k not in used)
+unknown = sorted(k for k in used if k not in defined)
+if missing:
+    print('未被断言的 property: ' + ', '.join(missing))
+if unknown:
+    print('断言引用了未定义的 property: ' + ', '.join(unknown))
+if missing or unknown:
+    sys.exit(1)
+print('%d 个 property 全部有对应断言' % len(defined))
+PY
+)
+check "property 与 assert/assume 一一配对" $? "$(echo "$OUT" | head -2 | tr '\n' ' ')"
+
+# TOC 锚点 / 重复 H2 / 编码与俄文乱码
+OUT=$(python - "$ROOT_DIR" <<'PY'
+import glob, io, os, re, sys
+
+root = sys.argv[1]
+files = sorted(glob.glob(os.path.join(root, '*.md')) +
+               glob.glob(os.path.join(root, 'references', '*.md')) +
+               glob.glob(os.path.join(root, 'test', '*.md')))
+problems = []
+
+def slug(h):
+    s = h.strip().lower().replace('`', '')
+    s = re.sub(r'[^\w\u4e00-\u9fff\- ]', '', s)
+    return s.replace(' ', '-')
+
+for path in files:
+    rel = os.path.relpath(path, root)
+    try:
+        text = io.open(path, encoding='utf-8').read()
+    except UnicodeDecodeError as e:
+        problems.append('%s: 不是合法 UTF-8 (%s)' % (rel, e))
+        continue
+    if '\ufffd' in text:
+        problems.append('%s: 含替换字符 U+FFFD' % rel)
+    for i, line in enumerate(text.splitlines(), 1):
+        if re.search(r'[\u0400-\u04ff]', line):
+            problems.append('%s:%d: 含西里尔字母（疑似乱码）' % (rel, i))
+    heads = {}
+    for line in text.splitlines():
+        m = re.match(r'(#{1,6})\s+(.*)', line)
+        if not m:
+            continue
+        level, title = len(m.group(1)), m.group(2)
+        heads.setdefault(slug(title), 0)
+        heads[slug(title)] += 1
+        if level == 2 and heads[slug(title)] > 1:
+            problems.append('%s: 重复的二级标题 "%s"' % (rel, title.strip()))
+    for m in re.finditer(r'\]\(#([^)]+)\)', text):
+        anchor = m.group(1).strip()
+        if anchor not in heads:
+            problems.append('%s: TOC 锚点失效 -> #%s' % (rel, anchor))
+
+if problems:
+    for p in problems[:15]:
+        print(p)
+    if len(problems) > 15:
+        print('... 其余 %d 处省略' % (len(problems) - 15))
+    sys.exit(1)
+print('锚点、标题唯一性、编码均正常')
+PY
+)
+check "TOC 锚点/二级标题唯一/编码正常" $? "$(echo "$OUT" | head -3 | tr '\n' ' ')"
+
+finish

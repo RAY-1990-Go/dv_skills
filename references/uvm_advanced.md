@@ -544,7 +544,15 @@ endclass
 ```systemverilog
 // Layer 0: 硬件信号层
 class mac_tx_frame extends uvm_sequence_item;
-// ... DA, SA, Length/Type, Payload, FCS ...
+    rand bit [7:0]  preamble;
+    rand bit [7:0]  sfd;
+    rand bit [47:0] da;
+    rand bit [47:0] sa;
+    rand bit [15:0] length_type;
+    rand bit [7:0]  payload[];
+    rand bit [31:0] fcs;
+    `uvm_object_utils(mac_tx_frame)
+endclass
 
 // Layer 1: MAC 协议层
 class mac_tx_seq extends uvm_sequence #(mac_tx_frame);

@@ -194,7 +194,7 @@ dv_skills/
 | HR-04 | 覆盖模型必须包含交叉覆盖 | 单一 coverpoint 不足 |
 | HR-05 | CDC检查必须覆盖异步接口 | 全同步设计除外 |
 | HR-06 | 测试点必须分层（ST/IT/BT/UT） | 不得跳过分层 |
-| HR-07 | 评审必须调用 `chip-verif-reviewer` skill | 保证评审质量 |
+| HR-07 | 测试点必须按 ST/IT/BT/UT 分层评审 | 如已安装 `chip-verif-reviewer` 可配合使用 |
 
 ---
 
@@ -209,7 +209,7 @@ dv_skills/
 | BT | Block Test | 模块级测试 |
 | UT | Unit Test | 单元测试 |
 
-**评审流程**：使用 `chip-verif-reviewer` skill 补充完善验证 checklist，参考 `skills/chip-verif-reviewer/SKILL.md`。
+**评审流程**：先按 ST/IT/BT/UT 分层梳理测试点，再逐层查漏；如已安装可选的 `chip-verif-reviewer` 技能，可直接调用其评审能力补充 checklist（未安装不影响本技能使用）。
 
 ---
 
