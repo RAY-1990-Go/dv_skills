@@ -35,7 +35,9 @@ with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as zf:
         info = zipfile.ZipInfo(arcname, date_time=(2026, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_DEFLATED
         with open(path, "rb") as fh:
-            zf.writestr(info, fh.read())
+            # 统一为 LF，避免 Windows 工作区（CRLF）打出的包与 Linux 检出不一致
+            data = fh.read().replace(b"\r\n", b"\n")
+        zf.writestr(info, data)
 
 print("已生成 %s" % OUT)
 print("条目数: %d，大小: %.1f KB" % (len(entries), os.path.getsize(OUT) / 1024.0))

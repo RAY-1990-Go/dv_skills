@@ -69,8 +69,11 @@ with zipfile.ZipFile(pkg) as zf:
         path = os.path.join(root, name)
         if not os.path.isfile(path):
             problems.append('包内条目在仓库中不存在: %s' % name)
-        elif zf.read(name) != open(path, 'rb').read():
-            problems.append('包内容与仓库不一致: %s' % name)
+        else:
+            # 包内统一为 LF；工作区可能是 CRLF，比较前先归一化
+            disk = open(path, 'rb').read().replace(b'\r\n', b'\n')
+            if zf.read(name) != disk:
+                problems.append('包内容与仓库不一致: %s' % name)
     for name in expected:
         if name not in names:
             problems.append('缺少条目: %s' % name)

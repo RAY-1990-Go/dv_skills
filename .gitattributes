@@ -1,0 +1,8 @@
+# 统一换行：仓库与工作区一律 LF，避免跨平台打包内容不一致
+* text=auto eol=lf
+
+# 二进制产物
+*.skill binary
+*.zip binary
+*.png binary
+*.jpg binary
