@@ -2,6 +2,13 @@
 
 本文件记录 dv_skills 的内容变更；版本号同步维护在 `SKILL.md` 的 front matter。
 
+## 1.3.0 - 2026-12-22
+
+### Added
+
+- 新增 `references/pcie_verification.md`：分层与速率编码、BDF/ECAM/配置空间与 BAR 大小协商、TLP Fmt+Type 组合与八条事务规则、LTSSM 状态与升降速/降宽、三类流控信用、AER 错误分类与注入、INTx/MSI/MSI-X 与 D0~D3 电源状态、按 Tag 的 Completion 比对、SVA 与检查器示例、TLP×长度×Status 覆盖模型、18 个测试场景、11 条错误写法、检查清单
+- 覆盖率检查扩展为 17 个主题
+
 ## 1.2.0 - 2026-12-22
 
 ### Added（内容补齐）

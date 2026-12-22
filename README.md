@@ -20,6 +20,7 @@
 | 方法论 | 边界值分析、ST/IT/BT/UT 分层、测试点评审、覆盖率 sign-off |
 | 结果比对 | scoreboard 架构、按 ID 乱序比对、reference model 三层选择、DPI-C 接入 |
 | 计划与回归 | vplan 四层映射、覆盖率追踪与 waiver、Makefile/run_one.sh、失败判定与 sign-off |
+| PCIe | TLP 事务规则、配置空间与 BAR、LTSSM、流控、AER、MSI-X、ASPM、完成匹配比对 |
 
 **明确不做**：后端时序/功耗优化、系统架构设计、物理实现与版图、模拟/射频电路、封装与 ATE。
 
@@ -34,7 +35,7 @@ dv_skills/
 ├── dv_skills.skill                   # 打包产物（由 test_env/build_package.py 生成）
 ├── .github/workflows/ci.yml          # push/PR 自动执行全部检查
 │
-├── references/                       # 16 篇主题参考
+├── references/                       # 17 篇主题参考
 │   ├── uvm_verification.md           # UVM 基础
 │   ├── uvm_advanced.md               # UVM 进阶
 │   ├── sv_constraints.md             # SV 约束随机
@@ -50,7 +51,8 @@ dv_skills/
 │   ├── boundary_value_analysis.md    # 边界值分析
 │   ├── verification_methodology.md   # 验证方法论
 │   ├── scoreboard_refmodel.md        # Scoreboard 与参考模型
-│   └── vplan_regression.md           # 验证计划与回归体系
+│   ├── vplan_regression.md           # 验证计划与回归体系
+│   └── pcie_verification.md          # PCIe 协议验证
 │
 ├── test/                             # 示例与测试点
 │   ├── bva_examples.md
@@ -117,7 +119,7 @@ bash test_env/run_tests.sh
 | SKILL.md 格式 | front matter 字段、description 长度与触发场景、索引与 references 一致、代码围栏成对、无硬编码路径 |
 | references 完整性 | 数量、非空、H1 标题、`property` 必须被 `assert`/`assume`、TOC 锚点有效、无重复二级标题、无乱码 |
 | 代码示例 | module/class/function/task 配对、类内无 `always`、SV 代码块不混表格、历史错误模式回归 |
-| 主题覆盖 | 16 个主题必须落在对应文档且关键词齐全 |
+| 主题覆盖 | 17 个主题必须落在对应文档且关键词齐全 |
 | 触发条件 | 领域关键词、具体技术名词、无厂商锁定、能力边界清晰 |
 | 敏感信息 | 绝对路径、内网 IP、密钥、内部/版权标记、行首来源标注 |
 | 打包一致性 | `dv_skills.skill` 与仓库逐文件一致，无缺失条目、无嵌套副本 |

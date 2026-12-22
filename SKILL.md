@@ -1,6 +1,6 @@
 ---
 name: dv_skills
-version: "1.2.0"
+version: "1.3.0"
 description: |
   芯片前端验证工程师技能库。面向芯片前端验证（RTL仿真 + UVM + EDA工具）。
 
@@ -59,6 +59,7 @@ dv_skills/
 │   ├── cdc_verification.md          # CDC跨时钟域
 │   ├── scoreboard_refmodel.md       # Scoreboard与参考模型
 │   ├── vplan_regression.md          # 验证计划与回归
+│   ├── pcie_verification.md         # PCIe验证
 │   └── eda_tool_guide.md            # EDA工具指南
 ```
 
@@ -91,6 +92,7 @@ dv_skills/
 | 低功耗验证 | `references/low_power_verification.md` |
 | Scoreboard/reference model 设计（比对架构/DPI-C） | `references/scoreboard_refmodel.md` |
 | 验证计划（vplan）/回归体系/覆盖率合并 | `references/vplan_regression.md` |
+| PCIe 协议验证（TLP/LTSSM/MSI-X/AER） | `references/pcie_verification.md` |
 
 ---
 
@@ -126,6 +128,7 @@ dv_skills/
 | 测试评审 | ST/IT/BT/UT 分层评审、checklist 补充 |
 | 结果比对 | scoreboard/refmodel 模板、按 ID 乱序比对、DPI-C 接入 |
 | 回归与 sign-off | vplan 模板、Makefile/run_one.sh、失败判定与汇总表 |
+| PCIe 验证 | TLP/Completion 检查器、BAR 协商、错误注入与覆盖率 |
 
 ---
 
@@ -170,6 +173,7 @@ dv_skills/
 | 低功耗验证 | `references/low_power_verification.md` |
 | Scoreboard/参考模型 | `references/scoreboard_refmodel.md` |
 | 验证计划与回归 | `references/vplan_regression.md` |
+| PCIe协议验证 | `references/pcie_verification.md` |
 
 ---
 

@@ -25,7 +25,7 @@ bash test_env/run_tests.sh
 | `test_skill_format.sh` | front matter（name/description/version）、name 与目录一致、description 长度与触发场景数、SKILL.md 索引与 references 双向一致、代码围栏成对、文档内无硬编码绝对路径 |
 | `test_references.sh` | 文档数量与非空、H1 标题、**每个 `property` 必须有 `assert`/`assume`**、TOC 锚点有效性、二级标题唯一性、UTF-8 与西里尔乱码检测 |
 | `test_code_examples.sh` | module/class/function/task 配对、**类作用域内禁止 `always`**、SV 代码块内禁止混入 Markdown 表格、历史错误模式回归（恒真断言、伪 API、伪 UPF、`$past` in coverpoint、中文标识符等） |
-| `test_coverage.sh` | 16 个主题必须落在对应文档且关键词齐全、文档具备目录/概述结构、单篇 >= 200 行 |
+| `test_coverage.sh` | 17 个主题必须落在对应文档且关键词齐全、文档具备目录/概述结构、单篇 >= 200 行 |
 | `test_trigger.sh` | description 触发场景数、领域与技术名词、无厂商锁定、能力边界与 Execution Flow 存在 |
 | `test_sensitive_info.sh` | 绝对路径、内网 IP、密钥/Token、内部与版权标记、行首来源标注 |
 | `test_package.sh` | `dv_skills.skill` 与仓库逐文件一致、无缺失条目、无嵌套 `.skill`、不含 `test_env/` |
