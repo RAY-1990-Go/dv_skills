@@ -125,7 +125,13 @@ bash test_env/run_tests.sh
 
 ## 关联技能
 
-- [chip-verif-reviewer](https://gitcode.com/MrYellowBread/dv_reviewer)：可选的测试点分层评审技能，与本库配合使用；未安装不影响本库功能
+- [chip-verif-reviewer](https://github.com/RAY-1990-Go/dv_reviewer/tree/cc/chip-verif-reviewer)：可选的测试点分层评审技能（ST/IT/BT/UT），与本库配合使用；未安装不影响本库功能
+
+```bash
+# 安装可选的评审技能
+git clone -b cc https://github.com/RAY-1990-Go/dv_reviewer.git
+cp -r dv_reviewer/chip-verif-reviewer ~/.trae-cn/skills/chip-verif-reviewer
+```
 
 ---
 

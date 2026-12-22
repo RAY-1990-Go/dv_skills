@@ -200,7 +200,7 @@ dv_skills/
 
 ## 评审能力
 
-配合 `chip-verif-reviewer` skill 可对测试点进行分层评审：
+配合 [chip-verif-reviewer](https://github.com/RAY-1990-Go/dv_reviewer/tree/cc/chip-verif-reviewer) skill 可对测试点进行分层评审：
 
 | 层级 | 全称 | 说明 |
 |------|------|------|
@@ -209,7 +209,7 @@ dv_skills/
 | BT | Block Test | 模块级测试 |
 | UT | Unit Test | 单元测试 |
 
-**评审流程**：先按 ST/IT/BT/UT 分层梳理测试点，再逐层查漏；如已安装可选的 `chip-verif-reviewer` 技能，可直接调用其评审能力补充 checklist（未安装不影响本技能使用）。
+**评审流程**：先按 ST/IT/BT/UT 分层梳理测试点，再逐层查漏；如已安装可选的 `chip-verif-reviewer` 技能（仓库见上方链接），可直接调用其评审能力补充 checklist（未安装不影响本技能使用）。
 
 ---
 
