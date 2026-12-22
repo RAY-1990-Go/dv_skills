@@ -111,6 +111,8 @@ endmodule
 // 3. 状态机重置路径
 
 // 状态覆盖组
+// covergroup 已按 @(posedge clk) 采样，transition bins 会自动比较前后两拍，
+// 不需要（也不能）在 coverpoint 表达式里写 $past(state)
 covergroup fsm_cov @(posedge clk);
     state: coverpoint state {
         bins s_idle   = {IDLE};
@@ -119,7 +121,7 @@ covergroup fsm_cov @(posedge clk);
         bins s_error  = {ERROR};
     }
 
-    trans: coverpoint $past(state) {
+    trans: coverpoint state {
         bins idle_to_read  = (IDLE => READ);
         bins read_to_write = (READ => WRITE);
         bins write_to_idle = (WRITE => IDLE);

@@ -204,9 +204,10 @@ endclass
 // 也可以在组件级别设置
 class my_scoreboard extends uvm_scoreboard;
     virtual task main_phase(uvm_phase phase);
+        // drain_time 建议在 raise_objection 之前设置：objection 全部 drop 后
+        // 还会再等 50ns 才结束 phase，用于清空队列/收尾比对
+        phase.phase_done.set_drain_time(this, 50);
         phase.raise_objection(this);
-        // drain_time: objection drop 后等待 50ns 清空队列
-        uvm_phase::m_current_phase.phase_done.set_drain_time(this, 50);
         // ... 处理数据 ...
         phase.drop_objection(this);
     endtask
@@ -216,14 +217,24 @@ endclass
 ### 3.3 objections 状态回调
 
 ```systemverilog
-// 监控 objection 状态变化
-class objection_watcher extends uvm_monitor;
-    virtual function void phase_raised(uvm_objection obj, uvm_objection海边 obj_handle, uvm_component comp, int count);
-        `uvm_info("OBJ", $sformatf("objection raised by %s, count=%0d", comp.get_full_name(), count), UVM_MEDIUM)
+// 观察 objection / phase 状态
+// 注意：UVM 没有 phase_raised/phase_dropped 这两个回调，
+// 应在 component 的 phase 回调里查询 objection 计数
+class phase_watcher extends uvm_component;
+    `uvm_component_utils(phase_watcher)
+
+    function new(string name, uvm_component parent);
+        super.new(name, parent);
     endfunction
 
-    virtual function void phase_dropped(uvm_objection obj, uvm_objection海边 obj_handle, uvm_component comp, int count);
-        `uvm_info("OBJ", $sformatf("objection dropped by %s, count=%0d", comp.get_full_name(), count), UVM_MEDIUM)
+    virtual function void phase_started(uvm_phase phase);
+        `uvm_info("PHASE", $sformatf("%s started", phase.get_name()), UVM_MEDIUM)
+    endfunction
+
+    virtual function void phase_ready_to_end(uvm_phase phase);
+        int unsigned cnt = phase.get_objection().get_objection_count(this);
+        `uvm_info("PHASE", $sformatf("%s ready_to_end, my objection count=%0d",
+                  phase.get_name(), cnt), UVM_MEDIUM)
     endfunction
 endclass
 ```

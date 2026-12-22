@@ -55,18 +55,18 @@ DDR系统架构
 
 ### 基本命令
 
-```verilog
-// DDR命令类型
+```systemverilog
+// DDR3/DDR4 命令编码：4 位 = {CS_n, RAS_n, CAS_n, WE_n}，低电平有效
+// 注：DDR4 用 ACT_n（替代 A16）表示激活，ACT_n=0 即 ACT 命令
 typedef enum bit [3:0] {
-    ACT   = 4'b0011,  // Row激活
-    PRE   = 4'b0100,  // 预充电
-    PREA  = 4'b0101,  // 全-bank预充电
-    REF   = 4'b1000,  // 刷新
-    MRS   = 4'b1100,  // 模式寄存器设置
-    WR    = 4'b1101,  // 写
-    RD    = 4'b1010,  // 读
+    MRS   = 4'b0000,  // 模式寄存器设置
+    REF   = 4'b0001,  // 刷新
+    PRE   = 4'b0010,  // 预充电（A10=1 时为 PREA，全 bank 预充电，编码相同）
+    ACT   = 4'b0011,  // Row 激活
+    WR    = 4'b0100,  // 写
+    RD    = 4'b0101,  // 读
     NOP   = 4'b0111,  // 无操作
-    DES   = 4'b1111   // 不可操作
+    DES   = 4'b1111   // Deselect（CS_n=1，忽略所有输入）
 } ddr_cmd_e;
 ```
 
@@ -185,70 +185,119 @@ endclass
 
 ### 1. 初始化验证
 
-```verilog
-// 初始化序列检查
-property ddr_init_sequence;
-    @(posedge clk) disable iff (!rst_n)
-    // CKE必须在reset后至少2个时钟才能拉高
-    ($fell(nRESET)) |-> ##[2:$] (CKE == 1);
-endproperty
+```systemverilog
+module ddr_init_checker #(
+    parameter int T_INIT_CYCLES = 200_000   // tINIT = 200us 换算成 clk 周期
+) (
+    input logic       clk,
+    input logic       rst_n,
+    input logic       CKE,
+    input logic       init_done,            // 初始化完成标志（由 TB 维护）
+    input logic [3:0] cmd                   // ddr_cmd_e 编码
+);
+    // 初始化完成前只允许 MRS / REF / NOP / DES
+    property p_no_access_in_init;
+        @(posedge clk) disable iff (!rst_n)
+        !init_done |-> (cmd inside {4'b0000, 4'b0001, 4'b0111, 4'b1111});
+    endproperty
 
-property ddr_mrs_sequence;
-    // MRS命令必须在CKE高后至少5个时钟
-    ($rose(CKE)) |-> ##[5:$] (MRS_CMD == 1);
-endproperty
+    // 复位释放后 CKE 至少保持低 T_INIT_CYCLES 拍才允许拉高
+    int unsigned cke_low_cnt;
+    always @(posedge clk) begin
+        if (!rst_n)         cke_low_cnt <= 0;
+        else if (!CKE)      cke_low_cnt <= cke_low_cnt + 1;
+    end
+
+    property p_cke_after_tinit;
+        @(posedge clk) disable iff (!rst_n)
+        $rose(CKE) |-> (cke_low_cnt >= T_INIT_CYCLES);
+    endproperty
+
+    assert property (p_no_access_in_init) else $error("DDR: 初始化期间出现 ACT/PRE/RD/WR");
+    assert property (p_cke_after_tinit)   else $error("DDR: CKE 拉高早于 tINIT");
+endmodule
 ```
 
 ### 2. Bank管理验证
 
-```verilog
-// Row激活约束
-property ddr_row_activation;
-    @(posedge clk) disable iff (!rst_n)
-    // 同一bank的激活间隔必须满足tRRD
-    (bank_active && same_row) |-> ##1 (!bank_active until (tRRD));
-endproperty
+```systemverilog
+module ddr_bank_checker #(
+    parameter int BANKS = 16,
+    parameter int T_RC  = 45    // 单位：clk 周期，按器件速率换算
+) (
+    input logic       clk,
+    input logic       rst_n,
+    input logic [3:0] cmd,
+    input logic [3:0] bank
+);
+    // 每个 bank 距上次 ACT 的周期数（NBA 赋值保证断言读到的是"本次 ACT 之前"的值）
+    int unsigned act_age[BANKS];
+    always @(posedge clk) begin
+        if (!rst_n) begin
+            // 复位后视为"已满足 tRC"，避免第一次 ACT 误报
+            for (int i = 0; i < BANKS; i++) act_age[i] <= T_RC;
+        end else begin
+            for (int i = 0; i < BANKS; i++) act_age[i] <= act_age[i] + 1;
+            if (cmd == 4'b0011) act_age[bank] <= 0;   // ACT
+        end
+    end
 
-// Bank冲突检测
-property ddr_bank_conflict;
-    @(posedge clk) disable iff (!rst_n)
-    // 当bank忙碌时不能发起新命令
-    (bank_busy && new_cmd) |-> (new_cmd inside {NOP, DES});
-endproperty
+    // 同一 bank 两次 ACT 的间隔必须 ≥ tRC
+    property p_act_spacing;
+        @(posedge clk) disable iff (!rst_n)
+        (cmd == 4'b0011) |-> (act_age[bank] >= T_RC);
+    endproperty
+
+    assert property (p_act_spacing) else $error("DDR: 同 bank 的 ACT 间隔小于 tRC");
+endmodule
 ```
+
+> 补充检查点（用状态位或 scoreboard 判断）：bank 已 active 时再次 ACT 必须报错（需先 PRE）；同时打开的 bank 数不得超过器件限制；不同 bank 的 ACT 间隔需满足 tRRD_L / tRRD_S。
 
 ### 3. 刷新验证
 
-```verilog
-// 自动刷新检查
-property ddr_auto_refresh;
-    @(posedge clk) disable iff (!rst_n)
-    // tREFI内必须有一次刷新
-    ($rose(ref_enable), 0) |-> ##[1:tREFI/tCK] (REF_CMD);
-endproperty
+```systemverilog
+module ddr_refresh_checker #(
+    parameter int T_REFI = 7800,   // tREFI = 7.8us 换算成 clk 周期
+    parameter int T_RFC  = 350     // 刷新窗口 tRFC 换算成 clk 周期
+) (
+    input logic       clk,
+    input logic       rst_n,
+    input logic [3:0] cmd
+);
+    int unsigned since_ref;
+    always @(posedge clk) begin
+        if (!rst_n)              since_ref <= 0;
+        else if (cmd == 4'b0001) since_ref <= 0;   // REF
+        else                     since_ref <= since_ref + 1;
+    end
 
-// 刷新期间无访问
-property ddr_refresh_no_access;
-    @(posedge clk)
-    REF_CMD |-> (AREF_VALID == 0) throughout (tRFC);
-endproperty
+    // 两次刷新间隔不得超过 tREFI（超时即报，比 ##[0:$] 的活性检查更容易定位）
+    property p_refresh_deadline;
+        @(posedge clk) disable iff (!rst_n)
+        (since_ref >= T_REFI) |-> (cmd == 4'b0001);
+    endproperty
+
+    // REF 之后 tRFC 窗口内只允许 REF/NOP/DES（窗口取 T_RFC+1 拍为保守值）
+    property p_no_access_in_trfc;
+        @(posedge clk) disable iff (!rst_n)
+        (since_ref <= T_RFC) |-> (cmd inside {4'b0001, 4'b0111, 4'b1111});
+    endproperty
+
+    assert property (p_refresh_deadline)  else $error("DDR: 超过 tREFI 未刷新");
+    assert property (p_no_access_in_trfc) else $error("DDR: tRFC 窗口内出现 ACT/PRE/RD/WR");
+endmodule
 ```
 
 ### 4. 读写字验证
 
-```verilog
-// 写数据眼图
-property ddr_write_data_valid;
-    @(posedge clk) disable iff (!rst_n)
-    (DQS_Toggling && !DQ_Tristate) |-> ##[0:tDQSQ] $stable(DQ);
-endproperty
+> 写数据眼图、读数据捕获属于 PHY 层面（DQ/DQS 时序与速率、PCB 走线强相关），
+> 不适合在 RTL 级用 SVA 检查，应在 PHY 行为模型或门级 + SDF 仿真中验证。检查点：
 
-// 读数据捕获
-property ddr_read_data_valid;
-    @(posedge clk)
-    (DQS_Received) |-> ##[tDQSCK] (DQ.Valid);
-endproperty
-```
+- [ ] 写窗口：DQ 相对 DQS 的建立/保持满足 tDQSQ / tQH
+- [ ] 读窗口：控制器采样点位于 DQS 窗口中心（tDQSCK / tDQS2DQ）
+- [ ] 写数据与 WSTRB（DM）对齐，字节使能正确
+- [ ] 读返回数据与 scoreboard 期望值逐拍比对（数据正确性靠 scoreboard，不靠 SVA）
 
 ## DDR边界测试
 

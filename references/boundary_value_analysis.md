@@ -176,25 +176,32 @@ endclass
 
 ### Step 4: 验证边界行为
 
-```verilog
+```systemverilog
 // 边界行为验证断言
 module boundary_assertions (
-    input clk,
-    input [31:0] counter,
-    input [31:0] cfg_div
+    input logic        clk,
+    input logic        rst_n,
+    input logic [31:0] counter,
+    input logic [31:0] cfg_div
 );
 
-// 计数器上溢边界
+// 计数器上溢：到最大值后下一拍回绕到 0
 property counter_overflow;
     @(posedge clk) disable iff (!rst_n)
-    (counter == 32'hFFFF_FFFF) |-> (counter == 32'h0);
+    (counter == 32'hFFFF_FFFF) |=> (counter == 32'h0);
 endproperty
 
-// 分频系数边界
+assert property (counter_overflow) else $error("BVA: 计数器上溢未回绕");
+
+// 分频系数属于输入约束，用 assume 表达（形式验证中是环境假设）
 property div_boundary;
     @(posedge clk) disable iff (!rst_n)
-    (cfg_div >= 1) && (cfg_div <= 1000);
+    cfg_div inside {[32'd1 : 32'd1000]};
 endproperty
+
+assume property (div_boundary);
+
+endmodule
 ```
 
 ## 常见边界值Bug模式

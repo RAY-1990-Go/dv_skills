@@ -24,7 +24,7 @@
     │                      │
     ├──► data ───────────────► [触发器]
     │                      │       │
- clk_a                  clk_b    │  t мета
+ clk_a                  clk_b    │  t_meta
     │                      │       ▼
     │                      │   [未知状态]
 ```
@@ -80,25 +80,35 @@ endmodule
 
 ```systemverilog
 // CDC 验证中的同步器建模
+// 注意：SystemVerilog 不允许在 class 内写 always 块，采样必须在 run_phase 里做
 class cdc_monitor extends uvm_monitor;
-    // 采样异步信号，打两级触发器
-    bit  async_sig_sync1;
-    bit  async_sig_sync2;
-    bit  sync_sig;
+    `uvm_component_utils(cdc_monitor)
 
-    always @(posedge mon_if.clk) begin
-        async_sig_sync1 <= mon_if.async_sig_raw;
-        async_sig_sync2 <= async_sig_sync1;
-        sync_sig        <= async_sig_sync2;
-    end
+    virtual cdc_if vif;
 
-    // 验证: 同步后信号是否符合预期
-    covergroup cdc_cg @(posedge mon_if.clk);
+    bit sync1, sync2, sync_sig;
+
+    covergroup cdc_cg @(posedge vif.clk);
         cp_toggle: coverpoint sync_sig {
             bins toggle_01 = (0 => 1);
             bins toggle_10 = (1 => 0);
         }
     endgroup
+
+    function new(string name, uvm_component parent);
+        super.new(name, parent);
+        cdc_cg = new();
+    endfunction
+
+    virtual task run_phase(uvm_phase phase);
+        forever begin
+            @(posedge vif.clk);
+            sync1    = vif.async_sig_raw;  // 第一级
+            sync2    = sync1;              // 第二级
+            sync_sig = sync2;
+            cdc_cg.sample();
+        end
+    endtask
 endclass
 ```
 

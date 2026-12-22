@@ -86,41 +86,69 @@ Power Domain架构
 ### UPF基本概念
 
 ```upf
-# UPF 2.0示例
+# UPF 示例（语法以 IEEE 1801 / UPF 2.1 为准）
 set_design top
 
-# 创建电压域
-create_power_domain -name PD_CPU -domain top
-create_power_domain -name PD_GPU -domain top -parent PD_CPU
+# 1. 划分电源域
+create_power_domain PD_TOP
+create_power_domain PD_CPU -elements {u_cpu}
 
-# 指定电源
-create_supply_port VDD_CPU -direction in
-create_supply_port VDD_GPU -direction in
-create_supply_port VSS -direction in
+# 2. 声明电源端口与电源网络
+create_supply_port VDD
+create_supply_port VDD_SW
+create_supply_port VSS
 
-# 创建电源网络
-connect_supply_net VDD_CPU -ports {VDD_CPU}
-connect_supply_net VDD_GPU -ports {VDD_GPU}
-connect_supply_net VSS -ports {VSS}
+create_supply_net VDD    -domain PD_TOP
+create_supply_net VDD_SW -domain PD_CPU
+create_supply_net VSS    -domain PD_TOP
 
-# 为电源域供电
-associate_power_supply -power VDD_CPU -ground VSS -domain PD_CPU
+connect_supply_net VDD    -ports {VDD}
+connect_supply_net VDD_SW -ports {VDD_SW}
+connect_supply_net VSS    -ports {VSS}
 
-# 功率门控
-create_power_switch -name SW_CPU \
+# 3. 指定每个域的主电源/地
+set_domain_supply_net PD_TOP -primary_power_net VDD    -primary_ground_net VSS
+set_domain_supply_net PD_CPU -primary_power_net VDD_SW -primary_ground_net VSS
+
+# 4. 电源开关（header switch）：sleep=1 时关断
+create_power_switch SW_CPU \
     -domain PD_CPU \
-    -input_supply_port {VDD_CPU VDD_CPU} \
-    -output_supply_port {VDD_SW VDD_SW} \
-    -control_port {CPU_PWRON CPU_PWRON} \
-    -on_state {ON_STATE VDD_CPU -lib_cell AON} \
-    -off_state {OFF_STATE}
+    -input_supply_port  {vin  VDD} \
+    -output_supply_port {vout VDD_SW} \
+    -control_port       {sleep CPU_PWRON} \
+    -on_state  {on_state  vin {!sleep}} \
+    -off_state {off_state    {sleep}}
+
+# 5. 隔离单元（关断域的输出在断电期间钳位到 0）
+set_isolation ISO_CPU -domain PD_CPU \
+    -isolation_power_net VDD -isolation_ground_net VSS \
+    -clamp_value 0 -applies_to outputs
+
+set_isolation_control ISO_CPU -domain PD_CPU \
+    -isolation_signal CPU_ISO -isolation_sense high -location self
+
+# 6. 保持寄存器（断电前 save，上电后 restore）
+set_retention RET_CPU -domain PD_CPU \
+    -retention_power_net VDD -retention_ground_net VSS
+
+set_retention_control RET_CPU -domain PD_CPU \
+    -save_signal    {CPU_SAVE high} \
+    -restore_signal {CPU_RESTORE high}
 ```
+
+**常见错误写法（以下都不是合法 UPF 命令）**：
+
+| 错误写法 | 正确做法 |
+|---------|---------|
+| `create_power_domain -name PD_CPU -domain top` | `create_power_domain PD_CPU -elements {...}`，域通过 `-elements`/层级隐含 |
+| `associate_power_supply -power ... -ground ... -domain ...` | `set_domain_supply_net <domain> -primary_power_net ... -primary_ground_net ...` |
+| `create_power_switch ... -on_state {ON_STATE VDD_CPU -lib_cell AON}` | `-on_state {on_state <input_port> {<条件>}}`，开关本身由 `-lib_cell` 或综合阶段绑定 |
 
 ## 低功耗验证要点
 
 ### 1. 功耗状态机（PSM）验证
 
-```verilog
+```systemverilog
 // 功耗状态枚举
 typedef enum bit [2:0] {
     PSTATE_ACTIVE  = 3'b000,
@@ -129,167 +157,162 @@ typedef enum bit [2:0] {
     PSTATE_PD      = 3'b100,  // Power Down
     PSTATE_SREF    = 3'b111   // Self Refresh
 } power_state_e;
+```
 
-// 功耗状态转换验证
-property psm_trans_active_to_idle;
-    @(posedge clk) disable iff (!rst_n)
-    (current_state == ACTIVE) && enter_idle 
-        |-> ##[1:$] (next_state == IDLE);
-endproperty
+```systemverilog
+module psm_checker (
+    input logic         clk,
+    input logic         rst_n,
+    input power_state_e state,
+    input logic         idle_req        // 进入 IDLE 的请求
+);
+    // 收到 idle 请求后，下一拍必须离开 ACTIVE
+    property p_active_to_idle;
+        @(posedge clk) disable iff (!rst_n)
+        (state == PSTATE_ACTIVE) && idle_req |=> (state != PSTATE_ACTIVE);
+    endproperty
 
-property psm_trans_idle_to_retention;
-    @(posedge clk) disable iff (!rst_n)
-    (current_state == IDLE) && enter_retention
-        |-> ##[1:$] (next_state == RETENTION);
-endproperty
+    // 禁止 ACTIVE 直接跳 POWER_DOWN（必须先经 IDLE/RET）
+    property p_no_active_to_pd;
+        @(posedge clk) disable iff (!rst_n)
+        ($past(state) == PSTATE_ACTIVE) |-> (state != PSTATE_PD);
+    endproperty
 
-// 禁止的转换
-property psm_no_direct_trans;
-    @(posedge clk)
-    // 不能从ACTIVE直接到POWER_DOWN
-    (current_state == ACTIVE) && (next_state == POWER_DOWN)
-        |-> (error_flag == 1);
-endproperty
+    assert property (p_active_to_idle)  else $error("LP: idle 请求后仍在 ACTIVE");
+    assert property (p_no_active_to_pd) else $error("LP: ACTIVE 直接跳 POWER_DOWN");
+endmodule
 ```
 
 ### 2. Isolation Cell验证
 
-```verilog
-// Isolation Cell检查
-// 当电源域关断时，输出必须被隔离
+检查点：
 
-property isolation_when_powered_off;
-    @(posedge clk)
-    // 当PD_CPU关闭时
-    (PD_CPU.power_enable == 0) 
-        |=>
-        // CPU输出被隔离
-        (cpu_to_gpu signal within {1'b0, 1'b1, 1'bz});
-endproperty
+- [ ] 关断域的所有输出都插入了 isolation cell（UPF/lint 静态检查）
+- [ ] 隔离使能先于断电、撤销晚于上电，避免输出悬空与毛刺
+- [ ] 钳位值（clamp value）符合协议要求（例如 AXI 的 VALID 应钳 0）
+- [ ] 隔离控制信号本身来自 always-on 域
 
-// Isolation方向检查
-// 输入隔离：A岛关断时，输出给B岛的信号需要隔离
-// 输出隔离：B岛关断时，来自B岛的信号需要隔离
+```systemverilog
+module isolation_checker (
+    input logic       clk,
+    input logic       rst_n,
+    input logic       power_enable,   // 1 = 域已上电
+    input logic       iso_en,         // 隔离使能
+    input logic [7:0] iso_out,        // 被隔离的输出
+    input logic [7:0] iso_value       // 钳位值
+);
+    // 断电或隔离使能期间，输出必须等于钳位值
+    property p_iso_clamp;
+        @(posedge clk) disable iff (!rst_n)
+        (!power_enable || iso_en) |=> (iso_out == iso_value);
+    endproperty
 
-property output_isolation_check;
-    @(posedge clk)
-    // 当VDD_CPU关闭时
-    !power_enable |-> 
-        // 输出保持稳定值（isolation值）
-        (iso_out == iso_value);
-endproperty
+    assert property (p_iso_clamp) else $error("LP: 断电/隔离期间输出未钳位到设定值");
+endmodule
 ```
 
 ### 3. Retention寄存器验证
 
-```verilog
-// Retention寄存器检查
-// 进入Retention前，数据必须被保存
-// 退出Retention后，数据必须被恢复
+检查点：
 
-property retention_save_sequence;
-    @(posedge clk) disable iff (!rst_n)
-    // 进入Retention命令
-    (enter_retention_cmd) 
-        |=>
-        // SAVE信号必须拉高
-        (SAVE == 1) 
-        ##[1:3] 
-        // 然后进入Retention
-        (state == RETENTION);
-endproperty
+- [ ] save 必须在域断电之前完成（先 save 再 power off）
+- [ ] restore 必须在域上电稳定之后才拉起
+- [ ] 保留寄存器在 save/restore 前后值一致（用 RAL backdoor 读写比对）
+- [ ] 非保留寄存器断电后应回到复位值
 
-property retention_restore_sequence;
-    @(posedge clk) disable iff (!rst_n)
-    // 退出Retention命令
-    (exit_retention_cmd) 
-        |=>
-        // RESTORE信号必须拉高
-        (RESTORE == 1) 
-        ##[1:3] 
-        // 然后恢复正常
-        (state == ACTIVE);
-endproperty
+```systemverilog
+module retention_checker (
+    input logic clk,
+    input logic rst_n,
+    input logic save_req,     // 进入 Retention 请求
+    input logic restore_req,  // 退出 Retention 请求
+    input logic save,
+    input logic restore,
+    input logic save_done
+);
+    // save 请求下一拍必须拉起 save
+    property p_save_after_req;
+        @(posedge clk) disable iff (!rst_n)
+        save_req |=> save;
+    endproperty
 
-// Retention数据完整性
-property retention_data_integrity;
-    @(posedge clk)
-    // 在Retention前后，寄存器的值必须一致
-    (PREV_STATE == ACTIVE) && (NEXT_STATE == ACTIVE) 
-        && (SAVE_EDGE) && (RESTORE_EDGE)
-        |->
-        (reg_value_before_save == reg_value_after_restore);
-endproperty
+    // restore 之前必须已完成 save
+    property p_restore_requires_save;
+        @(posedge clk) disable iff (!rst_n)
+        restore_req |-> save_done;
+    endproperty
+
+    assert property (p_save_after_req)        else $error("LP: save 请求未拉起 save");
+    assert property (p_restore_requires_save) else $error("LP: 未完成 save 就 restore");
+endmodule
 ```
 
 ### 4. Level Shifter验证
 
-```verilog
-// Level Shifter检查
-// 不同电压域之间需要Level Shifter
+> Level Shifter 属结构检查（UPF 静态检查）范畴，电压切换行为应由 UPF 感知仿真验证。
 
-// 当电压域切换时，Level Shifter必须正确工作
-property level_shifter_correct;
-    @(posedge clk)
-    // A域电压切换到高电压
-    (domain_A.voltage == HIGH) && (domain_A.voltage_transition)
-        |->
-        // Level Shifter输出必须在指定时间内稳定
-        ##[0:LS_T propagation_delay]
-        (domain_B.input signal stable);
-endproperty
-```
+- [ ] 所有跨电压域信号都插入了 level shifter
+- [ ] 方向正确（低压→高压与高压→低压使用不同单元）
+- [ ] always-on 信号不经过可关断域
+- [ ] 电压切换过程中无 X 传播到功能逻辑
 
 ### 5. 时钟门控验证
 
-```verilog
-// 时钟门控检查
-// 当时钟被门控后，逻辑应该处于静止状态
+```systemverilog
+module clock_gating_checker (
+    input logic clk,
+    input logic rst_n,
+    input logic gate_enable,
+    input logic gated_clk
+);
+    int unsigned edges;
+    always @(posedge gated_clk) edges <= edges + 1;
 
-property clock_gating_functional;
-    @(posedge clk) disable iff (!rst_n)
-    // 时钟门控信号有效
-    (clock_gate_enable == 1)
-        |->
-        // 内部节点不应该toggle
-        (^internal_toggling_nodes) == 0;
-endproperty
+    // 门控使能后，gated_clk 不应再出现上升沿
+    property p_no_edge_when_gated;
+        @(posedge clk) disable iff (!rst_n)
+        gate_enable |=> (edges == $past(edges));
+    endproperty
 
-// 时钟门控使能检查
-property clock_gate_enable_correct;
-    @(posedge clk)
-    // 门控使能时，时钟应该被关断
-    (gate_enable) |-> (gated_clock == 0);
-    
-    // 门控禁用时，时钟应该正常
-    (!gate_enable) |-> (gated_clock == clk);
-endproperty
+    // 门控撤销后应在 5 拍内恢复翻转
+    property p_resume_after_ungate;
+        @(posedge clk) disable iff (!rst_n)
+        $fell(gate_enable) |-> ##[1:5] (edges != $past(edges));
+    endproperty
+
+    assert property (p_no_edge_when_gated)  else $error("LP: 门控使能后时钟仍在翻转");
+    assert property (p_resume_after_ungate) else $error("LP: 撤销门控后时钟未恢复");
+endmodule
 ```
+
+> 补充：门控期间内部节点不应翻转，此类检查需靠 toggle coverage 与功耗仿真（如 PrimePower）交叉确认，RTL SVA 无法直接判断"节点不翻转"。
 
 ### 6. Wake-up验证
 
-```verilog
-// Wake-up序列检查
-property wake_up_sequence;
-    @(posedge wake_up_interrupt)
-    // Wake-up中断触发
-    disable iff (!rst_n)
-    
-    // 唤醒时间必须在规定范围内
-    (wake_up_interrupt == 1)
-        ##[min_wake_up_cycles:max_wake_up_cycles]
-        // 系统恢复到正常工作状态
-        (system_state == ACTIVE);
-endproperty
+```systemverilog
+module wakeup_checker #(
+    parameter int MIN_CYCLES = 10,
+    parameter int MAX_CYCLES = 1000
+) (
+    input logic clk,
+    input logic rst_n,
+    input logic wake_req,
+    input logic active
+);
+    // 唤醒请求后必须在 [MIN, MAX] 拍内回到 ACTIVE
+    property p_wakeup_latency;
+        @(posedge clk) disable iff (!rst_n)
+        $rose(wake_req) |-> ##[MIN_CYCLES:MAX_CYCLES] active;
+    endproperty
 
-// Wake-up期间的毛刺检查
-property wake_up_glitch_free;
-    @(posedge clk)
-    // Wake-up过程中，不应该有非法转换
-    during_wake_up |-> 
-        !glitch_detected;
-endproperty
+    assert property (p_wakeup_latency) else $error("LP: 唤醒延迟超出规格");
+endmodule
 ```
+
+### 7. Wake-up毛刺检查
+
+- [ ] 唤醒过程中控制信号无毛刺（assertion + 波形交叉确认）
+- [ ] 唤醒路径上的跨域信号满足 CDC 要求（配合 CDC 检查清单）
 
 ## 低功耗测试用例
 

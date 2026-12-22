@@ -33,42 +33,73 @@ AMBA协议演进
 
 ### APB信号
 
-```verilog
-// APB接口信号
-| Signal     | Direction | Description          |
-|-------------|-----------|----------------------|
-| PCLK        | Input     | 时钟                 |
-| PRESETn     | Input     | 复位（低有效）       |
-| PSELx       | Input     | 选择信号             |
-| PENABLE     | Input     | 使能信号             |
-| PADDR[31:0] | Input     | 地址                 |
-| PPROT[2:0]  | Input     | 保护类型             |
-| PWRITE      | Input     | 写/读控制            |
-| PSTRB[3:0]  | Input     | 字节使能             |
-| PWDATA[31:0]| Input     | 写数据               |
-| PRDATA[31:0]| Output    | 读数据               |
-| PREADY      | Output    | 准备信号（APB3+）    |
-| PSLVERR     | Output    | 错误响应（APB3+）    |
-```
+| Signal | Direction | Description |
+|--------|-----------|-------------|
+| PCLK | Input | 时钟 |
+| PRESETn | Input | 复位（低有效） |
+| PSELx | Input | 选择信号 |
+| PENABLE | Input | 使能信号 |
+| PADDR[31:0] | Input | 地址 |
+| PPROT[2:0] | Input | 保护类型（APB4） |
+| PWRITE | Input | 写/读控制 |
+| PSTRB[3:0] | Input | 字节使能（APB4） |
+| PWDATA[31:0] | Input | 写数据 |
+| PRDATA[31:0] | Output | 读数据 |
+| PREADY | Output | 准备信号（APB3+） |
+| PSLVERR | Output | 错误响应（APB3+） |
 
 ### APB验证检查点
 
-```verilog
-// APB协议检查
-property apb_setup_phase;
-    @(posedge PCLK) disable iff (!PRESETn)
-    $rose(PSELx) |-> ##1 !PENABLE;
-endproperty
+APB 时序要点：setup phase（PSEL 高、PENABLE 低，恰好一拍）→ access phase（PENABLE 拉高，直到 PREADY 为高）。下面的检查器把规则写成可执行的 `assert property`：
 
-property apb_access_phase;
-    @(posedge PCLK) disable iff (!PRESETn)
-    (PSELx && PENABLE) |-> ##1 (PREADY || 1);
-endproperty
+```systemverilog
+module apb_protocol_checker (
+    input logic        PCLK,
+    input logic        PRESETn,
+    input logic        PSELx,
+    input logic        PENABLE,
+    input logic        PWRITE,
+    input logic        PREADY,
+    input logic        PSLVERR,
+    input logic [31:0] PADDR,
+    input logic [31:0] PWDATA
+);
+    // setup phase：PSEL 拉高当拍 PENABLE 必须为低
+    property p_setup_phase;
+        @(posedge PCLK) disable iff (!PRESETn)
+        $rose(PSELx) |-> !PENABLE;
+    endproperty
 
-property apb_write_data_stable;
-    @(posedge PCLK) disable iff (!PRESETn)
-    (PSELx && PENABLE && PWRITE) |-> $stable(PWDATA) throughout (PSELx && PENABLE);
-endproperty
+    // setup 的下一拍必须进入 access phase（PENABLE 拉高）
+    property p_setup_to_access;
+        @(posedge PCLK) disable iff (!PRESETn)
+        (PSELx && !PENABLE) |=> (PSELx && PENABLE);
+    endproperty
+
+    // access phase 等待期间 PSEL/PENABLE 不得撤销
+    property p_access_hold;
+        @(posedge PCLK) disable iff (!PRESETn)
+        (PSELx && PENABLE && !PREADY) |=> (PSELx && PENABLE);
+    endproperty
+
+    // 等待 PREADY 期间地址与写数据必须保持稳定
+    property p_addr_data_stable;
+        @(posedge PCLK) disable iff (!PRESETn)
+        (PSELx && PENABLE && !PREADY) |=> $stable({PADDR, PWRITE, PWDATA});
+    endproperty
+
+    // PSLVERR 只在最后一拍（PREADY 为高）有效
+    property p_slverr_last_beat;
+        @(posedge PCLK) disable iff (!PRESETn)
+        PSLVERR |-> PREADY;
+    endproperty
+
+    assert property (p_setup_phase)      else $error("APB: setup phase 中 PENABLE 不得为高");
+    assert property (p_setup_to_access)  else $error("APB: setup 之后未进入 access phase");
+    assert property (p_access_hold)      else $error("APB: access phase 中 PSEL/PENABLE 被撤销");
+    assert property (p_addr_data_stable) else $error("APB: 等待 PREADY 期间地址/数据变化");
+    assert property (p_slverr_last_beat) else $error("APB: PSLVERR 在非最后一拍有效");
+endmodule
 ```
 
 ### APB验证测试点
@@ -100,23 +131,20 @@ endproperty
 
 ### AHB信号
 
-```verilog
-// AHB接口信号
-| Signal       | Direction | Description          |
-|--------------|-----------|----------------------|
-| HCLK         | Input     | 时钟                 |
-| HRESETn      | Input     | 复位（低有效）       |
-| HADDR[31:0]  | Input     | 地址                 |
-| HTRANS[1:0]  | Input     | 传输类型             |
-| HWRITE       | Input     | 写/读控制            |
-| HSIZE[2:0]   | Input     | 数据宽度             |
-| HBURST[2:0]  | Input     | 突发类型             |
-| HPROT[3:0]   | Input     | 保护类型             |
-| HWDATA[31:0] | Input     | 写数据               |
-| HRDATA[31:0] | Output    | 读数据               |
-| HREADY       | Output    | 从机准备好           |
-| HRESP        | Output    | 响应类型             |
-```
+| Signal | Driver | Description |
+|--------|--------|-------------|
+| HCLK | 时钟 | 全局时钟 |
+| HRESETn | 复位 | 全局复位（低有效） |
+| HADDR[31:0] | Master | 地址 |
+| HTRANS[1:0] | Master | 传输类型 |
+| HWRITE | Master | 写/读控制 |
+| HSIZE[2:0] | Master | 每拍字节数 |
+| HBURST[2:0] | Master | 突发类型 |
+| HPROT[3:0] | Master | 保护类型 |
+| HWDATA[31:0] | Master | 写数据（写传输数据 phase） |
+| HRDATA[31:0] | Slave | 读数据 |
+| HREADY | Slave | 传输完成指示（高=完成） |
+| HRESP | Slave | 响应类型（0=OKAY，1=ERROR，AHB5 增加 EXOKAY） |
 
 ### HTRANS类型
 
@@ -146,22 +174,41 @@ typedef enum bit [2:0] {
 
 ### AHB验证检查点
 
-```verilog
-// AHB协议检查
-property ahb_address_phase;
-    @(posedge HCLK) disable iff (!HRESETn)
-    (HTRANS != IDLE && HTRANS != BUSY) |-> $stable(HADDR) throughout (HREADY);
-endproperty
+```systemverilog
+module ahb_protocol_checker (
+    input logic        HCLK,
+    input logic        HRESETn,
+    input logic        HREADY,
+    input logic        HRESP,
+    input logic [1:0]  HTRANS,
+    input logic        HWRITE,
+    input logic [2:0]  HSIZE,
+    input logic [2:0]  HBURST,
+    input logic [31:0] HADDR
+);
+    // 等待周期内地址与控制信号必须保持稳定（地址 phase 被延长）
+    property p_addr_ctrl_stable;
+        @(posedge HCLK) disable iff (!HRESETn)
+        (!HREADY && HTRANS != 2'b00) |=> $stable({HADDR, HTRANS, HWRITE, HSIZE, HBURST});
+    endproperty
 
-property ahb_hready_response;
-    @(posedge HCLK)
-    HREADY == 1 |-> (HRESP inside {OKAY, ERROR});
-endproperty
+    // ERROR 响应必须持续两拍：ERROR 当拍 HREADY 必须为低
+    property p_error_two_cycle;
+        @(posedge HCLK) disable iff (!HRESETn)
+        HRESP |-> !HREADY;
+    endproperty
 
-property ahb_burst_alignment;
-    @(posedge HCLK) disable iff (!HRESETn)
-    (HBURST == WRAP4 && HSIZE == WORD) |-> (HADDR[2:0] == 0);
-endproperty
+    // WRAP4 + WORD 时起始地址必须 4 字对齐（HADDR[3:0] == 0）
+    property p_wrap4_alignment;
+        @(posedge HCLK) disable iff (!HRESETn)
+        (HTRANS inside {2'b10, 2'b11}) && (HBURST == 3'b010) && (HSIZE == 3'b010)
+            |-> (HADDR[3:0] == 4'h0);
+    endproperty
+
+    assert property (p_addr_ctrl_stable) else $error("AHB: 等待周期内地址/控制信号变化");
+    assert property (p_error_two_cycle)  else $error("AHB: ERROR 响应未保持两拍");
+    assert property (p_wrap4_alignment)  else $error("AHB: WRAP4 起始地址未按 4 字对齐");
+endmodule
 ```
 
 ### AHB验证测试用例
@@ -218,138 +265,164 @@ AXI架构
 
 ### AXI信号定义
 
-```verilog
-// 全局信号
-| Signal  | Description |
-|---------|-------------|
-| ACLK    | 时钟       |
-| ARESETn | 复位       |
+**全局信号**
 
-// 写地址通道
-| Signal     | Width | Description          |
-|------------|-------|----------------------|
-| AWID       | 4     | 事务ID               |
-| AWADDR     | 32    | 地址                 |
-| AWLEN      | 8     | 突发长度             |
-| AWSIZE     | 3     | 突发尺寸             |
-| AWBURST    | 2     | 突发类型             |
-| AWLOCK     | 1     | 锁类型               |
-| AWCACHE    | 4     | 缓存属性             |
-| AWPROT     | 3     | 保护属性             |
-| AWQOS      | 4     | QoS                  |
-| AWVALID    | 1     | 地址有效             |
-| AWREADY    | 1     | 地址准备好           |
+| Signal | Description |
+|--------|-------------|
+| ACLK | 时钟 |
+| ARESETn | 复位（低有效） |
 
-// 写数据通道
-| Signal   | Width | Description   |
-|----------|-------|---------------|
-| WID      | 4     | 数据ID        |
-| WDATA    | 32    | 写数据        |
-| WSTRB    | 4     | 字节使能      |
-| WLAST    | 1     | 最后数据拍    |
-| WVALID   | 1     | 数据有效      |
-| WREADY   | 1     | 数据准备好    |
+**写地址通道**
 
-// 写响应通道
-| Signal  | Width | Description   |
-|---------|-------|---------------|
-| BID     | 4     | 响应ID        |
-| BRESP   | 2     | 响应类型      |
-| BVALID  | 1     | 响应有效      |
-| BREADY  | 1     | 响应准备好    |
-```
+| Signal | Width | Description |
+|--------|-------|-------------|
+| AWID | 4 | 事务 ID |
+| AWADDR | 32 | 地址 |
+| AWLEN | AXI4:8 / AXI3:4 | 突发长度（实际拍数 = AWLEN + 1） |
+| AWSIZE | 3 | 每拍字节数（2^AWSIZE） |
+| AWBURST | 2 | 突发类型 |
+| AWLOCK | AXI4:1 / AXI3:2 | 锁类型 |
+| AWCACHE | 4 | 缓存属性 |
+| AWPROT | 3 | 保护属性 |
+| AWQOS | 4 | QoS |
+| AWVALID | 1 | 地址有效 |
+| AWREADY | 1 | 地址准备好 |
+
+**写数据通道**
+
+| Signal | Width | Description |
+|--------|-------|-------------|
+| WID | 4 | 数据 ID（仅 AXI3 有，AXI4 已移除） |
+| WDATA | 32 | 写数据 |
+| WSTRB | 4 | 字节使能 |
+| WLAST | 1 | 最后一拍 |
+| WVALID | 1 | 数据有效 |
+| WREADY | 1 | 数据准备好 |
+
+**写响应通道**
+
+| Signal | Width | Description |
+|--------|-------|-------------|
+| BID | 4 | 响应 ID（与 AWID 对应） |
+| BRESP | 2 | 响应类型 |
+| BVALID | 1 | 响应有效 |
+| BREADY | 1 | 响应准备好 |
+
+> 版本差异：AXI3 有 `WID`、`AWLEN` 为 4bit、`AWLOCK` 为 2bit；AXI4 无 `WID`、`AWLEN` 为 8bit、`AWLOCK` 为 1bit。写测试前先确认 DUT 的 AXI 版本。
 
 ### AXI突发类型
 
-```verilog
+```systemverilog
 typedef enum bit [1:0] {
     FIXED   = 2'b00,  // 固定突发
     INCR    = 2'b01,  // 增量突发
     WRAP    = 2'b10   // 回环突发
 } axi_burst_e;
-
-// AWSIZE编码
-| Value | Size  | Bytes |
-|-------|-------|-------|
-| 000   | 1B    | 1     |
-| 001   | 2B    | 2     |
-| 010   | 4B    | 4     |
-| 011   | 8B    | 8     |
-| 100   | 16B   | 16    |
-| 101   | 32B   | 32    |
-| 110   | 64B   | 64    |
-| 111   | 128B  | 128   |
 ```
+
+**AWSIZE 编码**
+
+| Value | Bytes per beat |
+|-------|----------------|
+| 000 | 1 |
+| 001 | 2 |
+| 010 | 4 |
+| 011 | 8 |
+| 100 | 16 |
+| 101 | 32 |
+| 110 | 64 |
+| 111 | 128 |
 
 ### AXI验证重点
 
-#### 1. 握手时序
+把协议规则写成能跑的 SVA，比背条款有效。下面是一个可直接例化的 AXI4 检查器（写通道简化为单 outstanding），覆盖握手保持、地址对齐、WRAP 长度、WLAST 位置：
 
-```verilog
-// VALID/READY时序规则
-// 1. VALID在READY之前或同时拉高
-// 2. VALID拉高后必须保持直到READY
-// 3. 不得依赖READY的上升沿
+```systemverilog
+module axi_protocol_checker #(
+    parameter int ADDR_W = 32
+) (
+    input logic              ACLK,
+    input logic              ARESETn,
+    input logic              AWVALID,
+    input logic              AWREADY,
+    input logic [ADDR_W-1:0] AWADDR,
+    input logic [7:0]        AWLEN,
+    input logic [2:0]        AWSIZE,
+    input logic [1:0]        AWBURST,
+    input logic              WVALID,
+    input logic              WREADY,
+    input logic              WLAST,
+    input logic              BVALID,
+    input logic              BREADY,
+    input logic              ARVALID,
+    input logic              ARREADY
+);
+    // ---- 1. 握手：VALID 拉高后不得撤销，直到 READY 为高 ----
+    property p_aw_valid_stable;
+        @(posedge ACLK) disable iff (!ARESETn) (AWVALID && !AWREADY) |=> AWVALID;
+    endproperty
 
-property axi_write_addr_handshake;
-    @(posedge ACLK) disable iff (!ARESETn)
-    AWVALID |-> ##[0:$] AWREADY;
-endproperty
+    property p_w_valid_stable;
+        @(posedge ACLK) disable iff (!ARESETn) (WVALID && !WREADY) |=> WVALID;
+    endproperty
 
-property axi_write_data_handshake;
-    @(posedge ACLK) disable iff (!ARESETn)
-    WVALID && !WLAST |-> ##[0:$] WREADY;
-endproperty
+    property p_b_valid_stable;
+        @(posedge ACLK) disable iff (!ARESETn) (BVALID && !BREADY) |=> BVALID;
+    endproperty
 
-property axi_write_resp_handshake;
-    @(posedge ACLK) disable iff (!ARESETn)
-    BVALID |-> ##[0:$] BREADY;
-endproperty
+    property p_ar_valid_stable;
+        @(posedge ACLK) disable iff (!ARESETn) (ARVALID && !ARREADY) |=> ARVALID;
+    endproperty
+
+    // ---- 2. 地址对齐：所有突发（含 FIXED）都要求按 size 对齐 ----
+    property p_aw_addr_aligned;
+        @(posedge ACLK) disable iff (!ARESETn)
+        AWVALID |-> ((AWADDR & ((1 << AWSIZE) - 1)) == 0);
+    endproperty
+
+    // ---- 3. WRAP 只能是 2/4/8/16 拍，对应 AWLEN = 1/3/7/15 ----
+    property p_aw_wrap_len;
+        @(posedge ACLK) disable iff (!ARESETn)
+        (AWVALID && AWBURST == 2'b10) |-> (AWLEN inside {8'd1, 8'd3, 8'd7, 8'd15});
+    endproperty
+
+    // ---- 4. WLAST 只能出现在 burst 最后一拍 ----
+    logic [7:0]  awlen_q;   // 地址握手时锁存本笔突发长度
+    int unsigned wbeat;     // 已完成的写拍数
+
+    always_ff @(posedge ACLK or negedge ARESETn) begin
+        if (!ARESETn) begin
+            awlen_q <= '0;
+            wbeat   <= 0;
+        end else begin
+            if (AWVALID && AWREADY) awlen_q <= AWLEN;
+            if (WVALID  && WREADY)  wbeat   <= WLAST ? 0 : wbeat + 1;
+        end
+    end
+
+    property p_wlast_position;
+        @(posedge ACLK) disable iff (!ARESETn)
+        (WVALID && WREADY) |-> (WLAST == (wbeat == awlen_q));
+    endproperty
+
+    assert property (p_aw_valid_stable) else $error("AXI: AWVALID 在 AWREADY 前被撤销");
+    assert property (p_w_valid_stable)  else $error("AXI: WVALID 在 WREADY 前被撤销");
+    assert property (p_b_valid_stable)  else $error("AXI: BVALID 在 BREADY 前被撤销");
+    assert property (p_ar_valid_stable) else $error("AXI: ARVALID 在 ARREADY 前被撤销");
+    assert property (p_aw_addr_aligned) else $error("AXI: AWADDR 未按 AWSIZE 对齐");
+    assert property (p_aw_wrap_len)     else $error("AXI: WRAP 突发长度非法");
+    assert property (p_wlast_position)  else $error("AXI: WLAST 位置错误");
+endmodule
 ```
 
-#### 2. 地址对齐
+**四个常见错误写法（务必避免）**：
 
-```verilog
-// 地址对齐检查
-property axi_addr_alignment;
-    @(posedge ACLK) disable iff (!ARESETn)
-    AWVALID && AWREADY |-> 
-        (AWADDR % (2**AWSIZE) == 0) ||
-        (AWBURST == FIXED);
-endproperty
-```
-
-#### 3. 突发长度约束
-
-```verilog
-// AXI4突发长度约束
-property axi_burst_len_incr;
-    @(posedge ACLK) disable iff (!ARESETn)
-    AWVALID && AWREADY && (AWBURST == INCR) |->
-        (AWLEN inside {[0:255]});
-endproperty
-
-property axi_burst_len_wrap;
-    @(posedge ACLK) disable iff (!ARESETn)
-    AWVALID && AWREADY && (AWBURST == WRAP) |->
-        (AWLEN inside {1, 2, 4, 8, 16});
-endproperty
-```
-
-#### 4. WLAST信号
-
-```verilog
-// WLAST必须在突发最后一拍拉高
-property axi_wlast_assertion;
-    @(posedge ACLK) disable iff (!ARESETn)
-    WVALID && WLAST |-> WLAST;  // WLAST只能为1
-endproperty
-
-property axi_wlast_timing;
-    @(posedge ACLK) disable iff (!ARESETn)
-    WVALID && !WLAST |-> ##[0:$] (WVALID && WLAST);
-endproperty
-```
+| 错误写法 | 问题 |
+|---------|------|
+| `AWVALID \|-> ##[0:$] AWREADY` | 只说明"最终会握手"，既不检查 VALID 保持，也无法定位违例拍 |
+| `WVALID && WLAST \|-> WLAST` | 恒为真（同义反复），等于没写 |
+| 地址对齐对 FIXED 突发豁免 | AXI 要求所有突发类型地址都按 size 对齐，FIXED 只是每拍地址不变 |
+| `AWLEN inside {1,2,4,8,16}` | `AWLEN` 是"拍数-1"，WRAP2/4/8/16 应为 1/3/7/15 |
 
 ### AXI验证测试用例
 
@@ -442,18 +515,11 @@ typedef enum bit [1:0] {
 
 ### AXI ID约束
 
-```verilog
-// ReadID和WriteID关系
-// - AWID和ARID独立编址
-// - WID必须与AWID匹配
-// - BID响应与AWID匹配
-// - RID响应与ARID匹配
-
-property axi_write_id_consistency;
-    @(posedge ACLK) disable iff (!ARESETn)
-    (WVALID && WREADY) |-> (WID == 0);  // 假设AWID=0
-endproperty
-```
+- `AWID` 与 `ARID` 各自独立编号，读响应与写响应互不影响
+- 同一 ID 的响应顺序必须与请求顺序一致；不同 ID 之间可以乱序返回
+- **AXI3**：`WID` 必须与本笔写数据对应的 `AWID` 相同；**AXI4** 已删除 `WID`，写数据通道不带 ID
+- `BID` 必须等于对应的 `AWID`，`RID` 必须等于对应的 `ARID`
+- 多 outstanding 场景下 ID 与数据的配对关系建议用 scoreboard 按 ID 排队比对，SVA 很难直接表达
 
 ## AMBA验证Checklist
 

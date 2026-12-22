@@ -70,9 +70,12 @@ class ctrl_reg extends uvm_reg;
     `uvm_object_utils(ctrl_reg)
 endclass
 
-// configure 参数说明:
-// (parent, n_bits, lsb_pos, access, has_reset, reset_value,
-//  volatile, individual, coverage)
+// uvm_reg_field::configure 参数说明（与 UVM 1.2 / IEEE 1800.2 一致）:
+// (parent, size, lsb_pos, access, volatile, reset, has_reset, is_rand,
+//  individually_accessible)
+// 注意：volatile 在 reset 之前；第 9 个参数不是 coverage，而是 individually_accessible
+// 第 5 个参数 volatile=1 表示该字段的值可能被 DUT 自行改写（如状态位），
+// 会使 mirror 值失效，需要显式 mirror()/update()
 ```
 
 ### 2.2 寄存器块
@@ -116,15 +119,23 @@ endclass
 
 ### 2.3 寄存器域的存取属性
 
-| access | 说明 | 读返回值 | 写行为 |
-|--------|------|---------|--------|
-| RO | 只读 | 硬件返回 | 忽略 |
-| RW | 读写 | 总线返回 | 写入DUT |
-| RC | 读清除 | 读后清除为0 | 写入无效 |
-| WC | 写清除 | 读返回0 | 写入0清除 |
-| WO | 只写 | 读返回0 | 写入DUT |
-| RW1 | 写1读 | 当前值 | 写1翻转 |
-| WRC | 读时写 | 总线返回 | 写入DUT |
+| access | 说明 | 读行为 | 写行为 |
+|--------|------|--------|--------|
+| RO | 只读 | 返回 DUT 当前值 | 无效果 |
+| RW | 读写 | 返回 DUT 当前值 | 写入 DUT |
+| RC | 读清除 | 返回读前值，读后清 0 | 无效果 |
+| RS | 读置位 | 返回读前值，读后全 1 | 无效果 |
+| WRC | 写置位/读清除 | 返回读前值，读后清 0 | 任意写把全位置 1 |
+| WC | 写清除 | 返回 DUT 当前值 | 任意写把全位清 0 |
+| WS | 写置位 | 返回 DUT 当前值 | 任意写把全位置 1 |
+| W1C | 写 1 清除 | 返回 DUT 当前值 | 写 1 的位清 0，写 0 不变 |
+| W1S | 写 1 置位 | 返回 DUT 当前值 | 写 1 的位置 1 |
+| W1T | 写 1 翻转 | 返回 DUT 当前值 | 写 1 的位翻转 |
+| WO | 只写 | 返回 0 | 写入 DUT |
+| NOACCESS | 不可访问 | 返回 0 | 忽略 |
+
+> 注意：UVM 没有 `RW1` 这种 access 策略，不要自造字符串；`WRC` 是"写置位、读清除"，不是"读时写"。
+> 不同工具/版本对 `RC`/`WRC` 读返回的是读前值还是清零后的值可能不同，以 DUT 的寄存器手册为准。
 
 ### 2.4 实际代码：带位域的完整寄存器
 
