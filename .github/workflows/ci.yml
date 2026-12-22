@@ -16,7 +16,18 @@ jobs:
           python-version: "3.x"
 
       - name: Run skill checks
-        run: bash test_env/run_tests.sh
+        run: |
+          set +e
+          bash test_env/run_tests.sh
+          rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "---- failing checks ----"
+            grep -h "^\[FAIL\]" test_env/reports/*.log | head -20 | while IFS= read -r line; do
+              echo "::error::$line"
+              echo "$line"
+            done
+          fi
+          exit "$rc"
 
       - name: Upload reports
         if: always()
