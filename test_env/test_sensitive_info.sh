@@ -5,6 +5,14 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 
+PY=""
+for cand in python3 python; do
+    if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys' >/dev/null 2>&1; then
+        PY="$cand"; break
+    fi
+done
+[ -n "$PY" ] || { echo "[FAIL] 需要可用的 python3 或 python"; exit 1; }
+
 PASS=0; FAIL=0; FAILED=()
 
 check() {
@@ -30,7 +38,7 @@ finish() {
 
 echo "=== Test 6: 敏感信息扫描 ==="
 
-OUT=$(python - "$ROOT_DIR" <<'PY'
+OUT=$("$PY" - "$ROOT_DIR" <<'PY'
 import glob, io, os, re, sys
 
 root = sys.argv[1]

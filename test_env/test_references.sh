@@ -6,6 +6,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 REF_DIR="$ROOT_DIR/references"
 
+PY=""
+for cand in python3 python; do
+    if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys' >/dev/null 2>&1; then
+        PY="$cand"; break
+    fi
+done
+[ -n "$PY" ] || { echo "[FAIL] 需要可用的 python3 或 python"; exit 1; }
+
 PASS=0; FAIL=0; FAILED=()
 
 check() {
@@ -52,7 +60,7 @@ done
 [ -z "$NO_H1" ]; check "每篇文档有 H1 标题" $? "缺少 H1:$NO_H1"
 
 # 断言配对：property 必须有 assert/assume，assert 必须有定义
-OUT=$(python - "$ROOT_DIR" <<'PY'
+OUT=$("$PY" - "$ROOT_DIR" <<'PY'
 import glob, io, os, re, sys
 root = sys.argv[1]
 defined, used = {}, set()
@@ -77,7 +85,7 @@ PY
 check "property 与 assert/assume 一一配对" $? "$(echo "$OUT" | head -2 | tr '\n' ' ')"
 
 # TOC 锚点 / 重复 H2 / 编码与俄文乱码
-OUT=$(python - "$ROOT_DIR" <<'PY'
+OUT=$("$PY" - "$ROOT_DIR" <<'PY'
 import glob, io, os, re, sys
 
 root = sys.argv[1]

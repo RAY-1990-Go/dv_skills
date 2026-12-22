@@ -17,8 +17,8 @@ DDR演进
 │
 ├── LPDDR (Low Power DDR)
 │   ├── LPDDR1/2/3
-│   ├── LPDDR4 (32-bit DQ bus)
-│   └── LPDDR5 (64-bit DQ bus)
+│   ├── LPDDR4（每 channel 16-bit DQ，常见为双 channel）
+│   └── LPDDR5（每 channel 16-bit，另有 x32 封装形态）
 │
 ├── GDDR (Graphics DDR)
 │   ├── GDDR3/4/5/5X/6

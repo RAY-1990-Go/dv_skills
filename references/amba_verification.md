@@ -426,6 +426,8 @@ endmodule
 
 ### AXI验证测试用例
 
+> 示例沿用 `uvm_do_with` 宏（UVM 1.2 起 deprecated，IEEE 1800.2 已移除）；新环境建议把 sequence 写作 `class axi_seq extends uvm_sequence #(axi_transaction)`，并用 `start_item/finish_item` 显式控制。
+
 ```verilog
 // AXI验证测试序列
 class axi_vip_seq extends uvm_sequence;

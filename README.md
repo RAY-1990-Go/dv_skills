@@ -27,7 +27,10 @@
 dv_skills/
 ├── SKILL.md                          # 技能主文件（front matter + 执行流程 + 索引）
 ├── README.md                         # 本文档
+├── CHANGELOG.md                      # 版本变更记录
+├── LICENSE                           # MIT
 ├── dv_skills.skill                   # 打包产物（由 test_env/build_package.py 生成）
+├── .github/workflows/ci.yml          # push/PR 自动执行全部检查
 │
 ├── references/                       # 14 篇主题参考
 │   ├── uvm_verification.md           # UVM 基础
@@ -113,15 +116,17 @@ bash test_env/run_tests.sh
 | 主题覆盖 | 14 个主题必须落在对应文档且关键词齐全 |
 | 触发条件 | 领域关键词、具体技术名词、无厂商锁定、能力边界清晰 |
 | 敏感信息 | 绝对路径、内网 IP、密钥、内部/版权标记、行首来源标注 |
+| 打包一致性 | `dv_skills.skill` 与仓库逐文件一致，无缺失条目、无嵌套副本 |
 
-报告与日志输出到 `test_env/reports/`（`final_report.md` + 各测试 `*.log`）。
+报告的生成与日志输出到 `test_env/reports/`（`final_report.md` + 各测试 `*.log`），该目录不纳入版本管理。GitHub Actions 会在 push / PR 时自动执行同一套检查。
 
 ## 维护约定
 
 1. 新增 `references/xxx.md` 后，必须同步更新 `SKILL.md` 的索引与场景匹配表
 2. 代码示例必须是能编译的完整片段，断言必须写成 `assert property`，不要留裸 `property`
-3. 提交前执行 `bash test_env/run_tests.sh`，全部通过后再执行 `python test_env/build_package.py` 重新打包
+3. 提交前执行 `bash test_env/run_tests.sh`，全部通过后再执行 `python3 test_env/build_package.py` 重新打包（Windows 下命令为 `python`）
 4. `dv_skills.skill` 是构建产物，不要手工解压后改内容再加回去
+5. 版本号与变更记录同步维护在 `SKILL.md` front matter 与 `CHANGELOG.md`
 
 ## 关联技能
 

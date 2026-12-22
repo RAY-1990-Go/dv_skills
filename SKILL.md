@@ -1,6 +1,6 @@
 ---
 name: dv_skills
-version: "1.0.0"
+version: "1.1.0"
 description: |
   芯片前端验证工程师技能库。面向芯片前端验证（RTL仿真 + UVM + EDA工具）。
 

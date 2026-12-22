@@ -5,6 +5,14 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 
+PY=""
+for cand in python3 python; do
+    if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys' >/dev/null 2>&1; then
+        PY="$cand"; break
+    fi
+done
+[ -n "$PY" ] || { echo "[FAIL] 需要可用的 python3 或 python"; exit 1; }
+
 PASS=0; FAIL=0; FAILED=()
 
 check() {
@@ -31,7 +39,7 @@ finish() {
 echo "=== Test 3: 代码示例结构与错误模式 ==="
 
 # 1) 结构配对 + 类内 always + 代码块里混 Markdown 表格
-OUT=$(python - "$ROOT_DIR" <<'PY'
+OUT=$("$PY" - "$ROOT_DIR" <<'PY'
 import glob, io, os, re, sys
 
 root = sys.argv[1]
@@ -106,7 +114,7 @@ PY
 check "SV 代码块结构配对与上下文合法" $? "$(echo "$OUT" | head -3 | tr '\n' ' ')"
 
 # 2) 已知错误模式回归（这些写法曾经出过错，禁止再出现）
-OUT=$(python - "$ROOT_DIR" <<'PY'
+OUT=$("$PY" - "$ROOT_DIR" <<'PY'
 import glob, io, os, re, sys
 
 root = sys.argv[1]

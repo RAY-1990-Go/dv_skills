@@ -14,6 +14,7 @@ SUITES=(
     "test_coverage.sh|主题覆盖"
     "test_trigger.sh|触发条件"
     "test_sensitive_info.sh|敏感信息与路径"
+    "test_package.sh|打包一致性"
 )
 
 echo "========================================"

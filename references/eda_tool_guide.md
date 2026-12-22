@@ -119,7 +119,7 @@ vlog -sv -f filelist.f \
     -uvmhome ${QUESTA_HOME}/uvm-1.2 \
     -mfcu \
     -lint \
-    -writetoplevelscompile.log \
+    -writetoplevels compile.log \
     -timescale 1ns/1ps
 
 # 关键选项:
@@ -133,10 +133,12 @@ vlog -sv -f filelist.f \
 ### 2.2 仿真
 
 ```bash
-# 基础仿真
-vsim -c -sv_lib work _my_test \
-    -do "run -all; quit" \
-    top_tb
+# 基础仿真（-sv_lib 只用于加载 DPI-C 共享库，不是"库目录"参数）
+vsim -c -do "run -all; quit -f" top_tb \
+    +UVM_TESTNAME=my_test +ntb_random_seed=1
+
+# 需要 DPI-C 时再加载 .so/.dll
+vsim -c -sv_lib ./dpi/libdpi top_tb -do "run -all; quit -f"
 
 # GUI 仿真
 vsim -gui -do "run -all" top_tb
@@ -173,23 +175,24 @@ vsim -c -work work top_tb_optimized \
 ### 3.1 VCS 覆盖率
 
 ```bash
-# 编译时启用覆盖率
+# 编译时启用覆盖率（-cm_dir 指定目录，工具会在其中生成 simv.vdb）
 vcs -sverilog -ntb_opts uvm-1.2 \
     -cm line+branch+fsm+toggle+assert \
-    -cm_dir ./cov_dir/simv.cm \
+    -cm_dir ./cov_dir \
     -o simv
 
-# 仿真时启用覆盖率收集
+# 仿真时把覆盖数据写回同一目录（多套件用 -cm_name 区分）
 ./simv +UVM_TESTNAME=my_test \
     -cm line+branch+fsm+toggle \
-    -cm_dir ./cov_dir/simv.cm
+    -cm_dir ./cov_dir -cm_name my_test
 
-# 合并覆盖率数据库
-urg -dir ./cov_dir/*.log -dir ./cov_dir/*.db \
-    -report ./cov_report
+# 出报告：URG 的输入是 vdb 目录，不是 .log/.db 文件通配
+urg -dir ./cov_dir/simv.vdb -report ./cov_report
 
-# 打开 HTML 报告
-firefox ./cov_report/dashboard.html
+# 多个套件合并
+urg -dir ./cov_dir/test1.vdb ./cov_dir/test2.vdb -dbname merged -report ./cov_report
+
+# 报告为 HTML，直接用浏览器打开 ./cov_report/dashboard.html（不要硬编码某款浏览器）
 ```
 
 ### 3.2 Questa 覆盖率
@@ -413,7 +416,7 @@ for test in ${TESTS}; do
     echo "Running ${test}..."
     ./simv +UVM_TESTNAME=${test} \
         -cm line+branch+fsm+toggle \
-        -cm_dir ${CM_DIR}/${test}.cm \
+        -cm_dir ${CM_DIR}/${test} \
         -l ${LOG_DIR}/${test}.log
 
     if [ $? -eq 0 ]; then
@@ -423,8 +426,8 @@ for test in ${TESTS}; do
     fi
 done
 
-# 合并覆盖率
-urg -dir ${CM_DIR}/*.cm -report ${CM_DIR}/merged_report
+# 合并覆盖率（多个 vdb 用 -dir 全部传入）
+urg -dir ${CM_DIR}/*/simv.vdb -dbname merged -report ${CM_DIR}/merged_report
 ```
 
 ---

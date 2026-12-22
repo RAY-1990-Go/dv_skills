@@ -304,6 +304,8 @@ endtask
 
 Sequence用于**产生激励**，是UVM中最强大的机制之一。
 
+> 说明：下文示例为便于阅读使用了 `uvm_do` / `uvm_do_with` 宏。这两个宏在 UVM 1.2 已标记 deprecated，IEEE 1800.2 中已移除；新环境请改用 `start_item(req)` → `req.randomize()` → `finish_item(req)`，或直接用 `seq.start(sqr)`。
+
 ```systemverilog
 class my_sequence extends uvm_sequence #(my_transaction);
     my_transaction m_trans;
