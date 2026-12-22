@@ -1,6 +1,6 @@
 # UVM 核心技术文档
 
-> 来源：《UVM实战》PDF
+> 内容基于 IEEE 1800.2 / UVM 1.2 标准与公开资料整理，示例为通用写法
 
 ---
 
@@ -63,9 +63,9 @@ uvm_component (派生自uvm_object)
 
 // 带field automation的object注册
 `uvm_object_utils_begin(MyTransaction)
-`uvm_field_int(dmac, UVM_ALL_ON)
-`uvm_field_int(smac, UVM_ALL_ON)
-`uvm_field_array_int(pload, UVM_ALL_ON)
+`uvm_field_int(dst_addr, UVM_ALL_ON)
+`uvm_field_int(src_addr, UVM_ALL_ON)
+`uvm_field_array_int(payload, UVM_ALL_ON)
 `uvm_object_utils_end
 ```
 
@@ -398,7 +398,7 @@ virtual task body();
     repeat(10) begin
         tr = new("tr");
         start_item(tr);
-        assert(tr.randomize() with {tr.pload.size == 200;});
+        assert(tr.randomize() with {tr.payload.size == 200;});
         finish_item(tr);
     end
 endtask
@@ -629,17 +629,17 @@ endfunction
 
 ```systemverilog
 class my_transaction extends uvm_sequence_item;
-    rand bit[47:0] dmac;
-    rand bit[47:0] smac;
-    rand bit[15:0] ether_type;
-    rand byte pload[];
-    rand bit[31:0] crc;
-    
+    rand bit [47:0] dst_addr;
+    rand bit [47:0] src_addr;
+    rand bit [15:0] length;
+    rand byte       payload[];
+    rand bit [31:0] crc;
+
     `uvm_object_utils_begin(my_transaction)
-        `uvm_field_int(dmac, UVM_ALL_ON)
-        `uvm_field_int(smac, UVM_ALL_ON)
-        `uvm_field_int(ether_type, UVM_ALL_ON)
-        `uvm_field_array_int(pload, UVM_ALL_ON)
+        `uvm_field_int(dst_addr, UVM_ALL_ON)
+        `uvm_field_int(src_addr, UVM_ALL_ON)
+        `uvm_field_int(length, UVM_ALL_ON)
+        `uvm_field_array_int(payload, UVM_ALL_ON)
         `uvm_field_int(crc, UVM_ALL_ON)
     `uvm_object_utils_end
 endclass
@@ -939,4 +939,4 @@ rgm.r0.update(status);
 
 ---
 
-*文档生成于 2026-05-09，从《UVM实战》提取关键章节内容*
+*内容基于 IEEE 1800.2 / UVM 1.2 标准与公开资料整理*

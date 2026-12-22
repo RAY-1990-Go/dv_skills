@@ -1,6 +1,6 @@
 ---
 name: dv_skills
-version: "1.4.0"
+version: "1.5.0"
 description: |
   芯片前端验证工程师技能库。面向芯片前端验证（RTL仿真 + UVM + EDA工具）。
 
@@ -61,6 +61,8 @@ dv_skills/
 │   ├── vplan_regression.md          # 验证计划与回归
 │   ├── pcie_verification.md         # PCIe验证
 │   ├── riscv_verification.md        # RISC-V CPU验证
+│   ├── gls_xprop.md                 # 门级仿真与X传播
+│   ├── formal_verification.md       # 形式验证
 │   └── eda_tool_guide.md            # EDA工具指南
 ```
 
@@ -95,6 +97,8 @@ dv_skills/
 | 验证计划（vplan）/回归体系/覆盖率合并 | `references/vplan_regression.md` |
 | PCIe 协议验证（TLP/LTSSM/MSI-X/AER） | `references/pcie_verification.md` |
 | RISC-V CPU 启动与验证（复位/镜像/ISA/中断） | `references/riscv_verification.md` |
+| 门级仿真/SDF/X 传播 | `references/gls_xprop.md` |
+| 形式验证/等价性检查 | `references/formal_verification.md` |
 
 ---
 
@@ -132,6 +136,7 @@ dv_skills/
 | 回归与 sign-off | vplan 模板、Makefile/run_one.sh、失败判定与汇总表 |
 | PCIe 验证 | TLP/Completion 检查器、BAR 协商、错误注入与覆盖率 |
 | RISC-V 验证 | 启动流程（复位握手/镜像加载/crt0）、ISA 与中断检查、逐指令比对 |
+| 门级/形式 | SDF 标注与时序违例、X 传播检查、属性证明与等价性检查 |
 
 ---
 
@@ -178,6 +183,8 @@ dv_skills/
 | 验证计划与回归 | `references/vplan_regression.md` |
 | PCIe协议验证 | `references/pcie_verification.md` |
 | RISC-V CPU验证 | `references/riscv_verification.md` |
+| 门级仿真与X传播 | `references/gls_xprop.md` |
+| 形式验证与等价性 | `references/formal_verification.md` |
 
 ---
 

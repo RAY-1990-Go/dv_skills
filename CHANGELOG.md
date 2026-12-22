@@ -2,6 +2,18 @@
 
 本文件记录 dv_skills 的内容变更；版本号同步维护在 `SKILL.md` 的 front matter。
 
+## 1.5.0 - 2026-12-22
+
+### Added
+
+- 新增 `references/gls_xprop.md`：门级与 RTL 的五类差异、输入与版本管理、VCS/Questa 编译与 `$sdf_annotate` 自检、setup/hold 的 corner 选择、时序违例统计脚本、X 语义与 `-xprop`、复位后 X 检查模块、`!==` 比对陷阱、门级测试集策略、七步排查与检查清单
+- 新增 `references/formal_verification.md`：适用边界与选型、五类属性分类、属性/约束写法与假通过风险、VC Formal 与 JasperGold 流程、结果五态分类、七级收敛策略、反例归类、RTL 与网表等价性检查、形式化 CDC 结构与协议属性、检查清单
+
+### Changed
+
+- `uvm_verification.md` 移除书籍来源标注与书中示例字段（dmac/smac/pload），改为通用字段名与「基于 IEEE 1800.2 / UVM 1.2 与公开资料整理」的说明
+- 覆盖率检查扩展为 20 个主题
+
 ## 1.4.0 - 2026-12-22
 
 ### Added
