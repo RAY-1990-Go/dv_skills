@@ -1,17 +1,28 @@
 ---
 name: dv_skills
-version: "1.5.0"
+version: "1.7.0"
 description: |
-  芯片前端验证工程师技能库。面向芯片前端验证（RTL仿真 + UVM + EDA工具）。
+  芯片前端验证工程师技能库。面向芯片前端验证（RTL仿真 + UVM + SystemVerilog + EDA工具）。
 
   触发场景：
-  (1) UVM验证环境搭建、sequence/sequencer/driver编写
-  (2) SystemVerilog约束随机、覆盖率模型设计
-  (3) AMBA协议验证（AXI/AHB/APB）
-  (4) 寄存器模型（RAL）构建与验证
-  (5) CDC跨时钟域验证
-  (6) EDA工具使用（VCS/Questa/Verdi）
-  (7) 芯片验证测试点评审、覆盖率收敛
+  (1) UVM验证环境搭建、component/sequence/sequencer/driver编写
+  (2) SystemVerilog约束随机（constraint/dist/solve before）、随机化失败排查
+  (3) 覆盖模型与覆盖率收敛（covergroup/coverpoint/cross/bins）
+  (4) AMBA协议验证（APB/AHB/AXI）、DDR、PCIe、RISC-V CPU启动验证
+  (5) 寄存器模型RAL构建、mirror/predict/前后门访问
+  (6) CDC跨时钟域验证（亚稳态/异步FIFO/握手同步）
+  (7) 低功耗与UPF验证（isolation/retention/时钟门控/PSM）
+  (8) 门级仿真与SDF标注、X传播；形式验证与等价性检查（formal/LEC）
+  (9) Scoreboard与参考模型、DPI-C接入；验证计划vplan与回归体系
+  (10) EDA工具使用（VCS/Questa/Verdi）、VIP集成
+  (11) 测试点分层评审（ST/IT/BT/UT）、边界值分析、验证方法论
+  (12) SVA断言（immediate/concurrent、implication、时序重复、bind）
+  (13) 中断与复位验证（优先级/清除竞态/复位释放同步）
+  (14) 低速外设接口（SPI/I2C/UART/GPIO/Timer/PWM）与SV验证基础设施（interface/clocking block）
+  (15) 存储与内存控制器（eMMC/SD/SRAM/Flash/ECC/FIFO）
+  (16) DMA控制器与数据一致性（描述符/链表/cache一致/对齐越界）
+  (17) 缓存一致性协议（CHI/ACE/CCIX、snoop、MOESI）
+  (18) 高速串行接口（Ethernet/USB/MIPI/SerDes）
 ---
 
 # DV Skills - 芯片前端验证工程师技能库
@@ -63,7 +74,20 @@ dv_skills/
 │   ├── riscv_verification.md        # RISC-V CPU验证
 │   ├── gls_xprop.md                 # 门级仿真与X传播
 │   ├── formal_verification.md       # 形式验证
+│   ├── sva_assertions.md            # SVA断言
+│   ├── sv_tb_infrastructure.md      # SV验证基础设施
+│   ├── interrupt_reset.md           # 中断与复位
+│   ├── peripheral_interfaces.md     # 低速外设接口
+│   ├── memory_storage.md            # 存储与内存控制器
+│   ├── dma_controller.md            # DMA控制器
+│   ├── cache_coherency.md           # 缓存一致性
+│   ├── highspeed_serial.md          # 高速串行接口
 │   └── eda_tool_guide.md            # EDA工具指南
+│
+├── test/
+│   ├── bva_examples.md               # 边界值分析示例
+│   ├── vip_test_examples.md          # VIP测试示例
+│   └── amba_test_examples.md         # AMBA协议测试示例
 ```
 
 ---
@@ -99,6 +123,17 @@ dv_skills/
 | RISC-V CPU 启动与验证（复位/镜像/ISA/中断） | `references/riscv_verification.md` |
 | 门级仿真/SDF/X 传播 | `references/gls_xprop.md` |
 | 形式验证/等价性检查 | `references/formal_verification.md` |
+| SVA 断言（immediate/concurrent/implication/bind） | `references/sva_assertions.md` |
+| 中断与复位验证（优先级/清除竞态/复位释放同步） | `references/interrupt_reset.md` |
+| 低速外设接口（SPI/I2C/UART/GPIO/Timer） | `references/peripheral_interfaces.md` |
+| SV 验证基础设施（interface/clocking block/virtual interface） | `references/sv_tb_infrastructure.md` |
+| 存储与内存控制器（eMMC/SD/SRAM/Flash/ECC/FIFO） | `references/memory_storage.md` |
+| DMA 控制器与数据一致性（描述符/cache/对齐越界） | `references/dma_controller.md` |
+| 缓存一致性协议（CHI/ACE/CCIX/snoop） | `references/cache_coherency.md` |
+| 高速串行接口（Ethernet/USB/MIPI/SerDes） | `references/highspeed_serial.md` |
+| 边界值分析实战示例（寄存器/接口边界测试点） | `test/bva_examples.md` |
+| VIP 集成与测试序列示例 | `test/vip_test_examples.md` |
+| AMBA 协议测试点示例 | `test/amba_test_examples.md` |
 
 ---
 
@@ -110,6 +145,7 @@ dv_skills/
 
 **规则**：
 - 根据 Phase 0 匹配结果读取对应 `references/*.md`
+- 需要实战范例时读取 `test/*.md`（边界值/VIP/AMBA 测试点示例）
 - 如需多个领域知识，组合多个文件内容
 - 参考文件均为 Markdown 格式，可直接追加内容
 
@@ -137,6 +173,14 @@ dv_skills/
 | PCIe 验证 | TLP/Completion 检查器、BAR 协商、错误注入与覆盖率 |
 | RISC-V 验证 | 启动流程（复位握手/镜像加载/crt0）、ISA 与中断检查、逐指令比对 |
 | 门级/形式 | SDF 标注与时序违例、X 传播检查、属性证明与等价性检查 |
+| 断言编写 | immediate/concurrent 断言模板、implication/时序重复、bind 绑定 |
+| 中断/复位 | 中断源建模、优先级仲裁检查、复位释放同步器与断言 |
+| 外设接口 | SPI/I2C/UART 驱动序列、FIFO 溢出/错误注入用例 |
+| SV 基础设施 | interface/modport、clocking block、mailbox/semaphore 模板 |
+| 存储控制器 | SRAM/Flash/eMMC/SD 读写序列、ECC 校验、FIFO 检查器 |
+| DMA | 描述符/链表序列、cache flush/invalidate、对齐越界断言 |
+| 缓存一致性 | CHI/ACE/CCIX 检查器、snoop 响应与写回断言、状态转换覆盖率 |
+| 高速接口 | Ethernet/USB/MIPI/SerDes 序列、错误注入、性能统计 |
 
 ---
 
@@ -146,10 +190,13 @@ dv_skills/
 
 **输出**：质量评估结果
 
-**验证维度**：
-- 语法正确性（SystemVerilog/UVM）
-- 符合验证方法论（分层验证、覆盖率驱动）
-- 可实际运行（EDA 工具兼容）
+**验证步骤**：
+
+1. **语法与编译**：SV/UVM 代码可被 VCS 或 Questa 编译；`property` 必须写成 `assert property`，不留裸 `property`
+2. **方法论一致性**：测试点按 ST/IT/BT/UT 分层；覆盖模型包含交叉覆盖；约束组合存在合法解（避免空解挂死）
+3. **可运行性**：环境具备完整 phase/objection 生命周期；scoreboard/refmodel 可接入并比对；CDC 检查覆盖异步接口
+4. **工具兼容**：不依赖单一厂商私有 API，VCS/Questa 均可编译
+5. **回归自检**：交付前运行 `bash test_env/run_tests.sh`，全部 PASS 再交付
 
 ---
 
@@ -157,9 +204,12 @@ dv_skills/
 
 ### 按验证阶段
 
-```
-规划 → 环境构建 → 执行 → Sign-off
-```
+| 阶段 | 关注点 | 参考文件 |
+|------|--------|---------|
+| 规划 | 测试点分层、验证计划、边界值分析 | `references/verification_methodology.md`、`references/vplan_regression.md`、`references/boundary_value_analysis.md` |
+| 环境构建 | UVM 环境、SV 基础设施、RAL、VIP、Scoreboard | `references/uvm_verification.md`、`references/uvm_advanced.md`、`references/sv_tb_infrastructure.md`、`references/ral_verification.md`、`references/vip_usage.md`、`references/scoreboard_refmodel.md` |
+| 执行 | 约束随机、断言、协议验证、外设、存储、DMA、一致性、高速接口、CDC、中断复位、低功耗、门级/形式 | `references/sv_constraints.md`、`references/sva_assertions.md`、`references/amba_verification.md`、`references/peripheral_interfaces.md`、`references/memory_storage.md`、`references/dma_controller.md`、`references/cache_coherency.md`、`references/highspeed_serial.md`、`references/cdc_verification.md`、`references/interrupt_reset.md`、`references/low_power_verification.md`、`references/gls_xprop.md`、`references/formal_verification.md` |
+| Sign-off | 覆盖模型、覆盖率收敛、回归与失败判定 | `references/coverage_model_design.md`、`references/coverage_convergence.md`、`references/vplan_regression.md` |
 
 ### 按知识领域
 
@@ -185,6 +235,15 @@ dv_skills/
 | RISC-V CPU验证 | `references/riscv_verification.md` |
 | 门级仿真与X传播 | `references/gls_xprop.md` |
 | 形式验证与等价性 | `references/formal_verification.md` |
+| SVA 断言 | `references/sva_assertions.md` |
+| 中断与复位 | `references/interrupt_reset.md` |
+| 低速外设接口 | `references/peripheral_interfaces.md` |
+| SV 验证基础设施 | `references/sv_tb_infrastructure.md` |
+| 存储与内存控制器 | `references/memory_storage.md` |
+| DMA 控制器 | `references/dma_controller.md` |
+| 缓存一致性 | `references/cache_coherency.md` |
+| 高速串行接口 | `references/highspeed_serial.md` |
+| 实战示例（边界值/VIP/AMBA 测试点） | `test/bva_examples.md`、`test/vip_test_examples.md`、`test/amba_test_examples.md` |
 
 ---
 
@@ -204,6 +263,8 @@ dv_skills/
 | 分支覆盖 | >90% | 所有分支 |
 | FSM覆盖 | 100% | 状态机全状态 |
 | 功能覆盖 | 100% | 所有功能点 |
+
+> 上表为**目标参考值**，非硬性 sign-off 线：功能覆盖难以达到 100% 时，走缺口分析 + waiver 流程（见 `references/coverage_convergence.md`），按项目风险与规模权衡。
 
 ---
 

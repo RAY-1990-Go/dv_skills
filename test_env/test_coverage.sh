@@ -53,6 +53,14 @@ TOPICS=(
     "RISC-V|riscv_verification.md|RISC-V,复位,镜像,ISA"
     "GLS与X传播|gls_xprop.md|SDF,门级,X 传播,时序"
     "形式验证|formal_verification.md|属性,等价性,形式,CDC"
+    "SVA断言|sva_assertions.md|property,assert,implication,rose,past,bind"
+    "中断与复位|interrupt_reset.md|中断,复位,优先级,使能,清除,同步"
+    "外设接口|peripheral_interfaces.md|SPI,I2C,UART,GPIO,Timer,PWM"
+    "SV基础设施|sv_tb_infrastructure.md|interface,clocking,virtual,mailbox,semaphore,enum"
+    "存储|memory_storage.md|eMMC,SD,SRAM,Flash,ECC,FIFO"
+    "DMA|dma_controller.md|DMA,描述符,一致性,对齐,cache,越界"
+    "缓存一致性|cache_coherency.md|CHI,ACE,CCIX,一致性,snoop,coherent"
+    "高速串行|highspeed_serial.md|Ethernet,USB,MIPI,SerDes,MAC,PCS"
 )
 
 BAD=""
@@ -69,7 +77,7 @@ for row in "${TOPICS[@]}"; do
     done
     [ -z "$MISS" ] || BAD="$BAD ${name}(缺:$MISS)"
 done
-[ -z "$BAD" ]; check "20 个主题均在对应文档中覆盖" $? "覆盖不足:$BAD"
+[ -z "$BAD" ]; check "28 个主题均在对应文档中覆盖" $? "覆盖不足:$BAD"
 
 # 每篇文档必须有目录或概述，便于渐进式检索
 NO_NAV=""

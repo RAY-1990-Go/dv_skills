@@ -24,6 +24,14 @@
 | RISC-V | 开源核选型、最小可运行环境、复位与镜像握手、crt0/链接脚本、ISS 后端、ISA 与中断验证 |
 | 门级与 X 传播 | GLS 输入与版本管理、SDF 标注自检、setup/hold corner、X 语义与复位后 X 检查 |
 | 形式验证 | 属性分类与写法、assume 过强/过弱、收敛策略、反例分析、等价性检查、形式化 CDC |
+| SVA 断言 | immediate/concurrent、implication、时序重复、系统函数、局部变量、bind、断言模板 |
+| 中断与复位 | 中断类型/优先级/清除竞态、中断控制器、复位释放同步、复位期间行为 |
+| 低速外设 | SPI / I2C / UART / GPIO / Timer / PWM / Watchdog 协议、FIFO、溢出与错误注入 |
+| SV 基础设施 | interface/modport、clocking block、virtual interface、mailbox/semaphore、struct/enum |
+| 存储与内存 | eMMC / SD / NAND / SRAM / Flash 控制器、ECC（SEC-DED）、FIFO 专题 |
+| DMA | 描述符/链表、内存一致性与 cache 交互、对齐与越界、错误恢复 |
+| 缓存一致性 | MESI/MOESI、CHI / ACE / CCIX、snoop、状态转换与数据一致性 |
+| 高速串行 | Ethernet MAC/PCS、USB、MIPI CSI/DSI、SerDes、错误注入与性能 |
 
 **明确不做**：后端时序/功耗优化、系统架构设计、物理实现与版图、模拟/射频电路、封装与 ATE。
 
@@ -38,7 +46,7 @@ dv_skills/
 ├── dv_skills.skill                   # 打包产物（由 test_env/build_package.py 生成）
 ├── .github/workflows/ci.yml          # push/PR 自动执行全部检查
 │
-├── references/                       # 20 篇主题参考
+├── references/                       # 28 篇主题参考
 │   ├── uvm_verification.md           # UVM 基础
 │   ├── uvm_advanced.md               # UVM 进阶
 │   ├── sv_constraints.md             # SV 约束随机
@@ -58,7 +66,15 @@ dv_skills/
 │   ├── pcie_verification.md          # PCIe 协议验证
 │   ├── riscv_verification.md         # RISC-V CPU 验证
 │   ├── gls_xprop.md                  # 门级仿真、SDF、X 传播
-│   └── formal_verification.md        # 形式验证与等价性检查
+│   ├── formal_verification.md        # 形式验证与等价性检查
+│   ├── sva_assertions.md             # SVA 断言
+│   ├── sv_tb_infrastructure.md       # SV 验证基础设施
+│   ├── interrupt_reset.md            # 中断与复位
+│   ├── peripheral_interfaces.md      # 低速外设接口
+│   ├── memory_storage.md             # 存储与内存控制器
+│   ├── dma_controller.md             # DMA 控制器
+│   ├── cache_coherency.md            # 缓存一致性
+│   └── highspeed_serial.md           # 高速串行接口
 │
 ├── test/                             # 示例与测试点
 │   ├── bva_examples.md
@@ -88,7 +104,10 @@ dv_skills/
 git clone https://github.com/RAY-1990-Go/dv_skills.git
 # Trae
 cp -r dv_skills ~/.trae-cn/skills/dv_skills
-# 其他助手：放入其约定的 skills 目录
+# Claude Code
+cp -r dv_skills ~/.claude/skills/dv_skills
+# OpenClaw（以实际配置为准）
+cp -r dv_skills ~/.openclaw/skills/dv_skills
 ```
 
 安装后，以下问题会自动匹配本技能：
@@ -125,7 +144,7 @@ bash test_env/run_tests.sh
 | SKILL.md 格式 | front matter 字段、description 长度与触发场景、索引与 references 一致、代码围栏成对、无硬编码路径 |
 | references 完整性 | 数量、非空、H1 标题、`property` 必须被 `assert`/`assume`、TOC 锚点有效、无重复二级标题、无乱码 |
 | 代码示例 | module/class/function/task 配对、类内无 `always`、SV 代码块不混表格、历史错误模式回归 |
-| 主题覆盖 | 20 个主题必须落在对应文档且关键词齐全 |
+| 主题覆盖 | 28 个主题必须落在对应文档且关键词齐全 |
 | 触发条件 | 领域关键词、具体技术名词、无厂商锁定、能力边界清晰 |
 | 敏感信息 | 绝对路径、内网 IP、密钥、内部/版权标记、行首来源标注 |
 | 打包一致性 | `dv_skills.skill` 与仓库逐文件一致，无缺失条目、无嵌套副本 |

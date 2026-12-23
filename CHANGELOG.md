@@ -2,6 +2,41 @@
 
 本文件记录 dv_skills 的内容变更；版本号同步维护在 `SKILL.md` 的 front matter。
 
+## 1.5.1 - 2026-12-22
+
+### Changed
+
+- `SKILL.md`：description 触发场景由 7 条扩展为 11 条，覆盖全部 20 个主题并补充英文关键词（DDR/PCIe/RISC-V/UPF/formal/LEC/SDF/X 传播等）
+- `SKILL.md`：将 `test/` 三篇示例接入知识结构树、Phase 0 场景匹配表与快速索引
+- `SKILL.md`：按验证阶段索引展开为「阶段-文档」映射表；Phase 3 质量验证补充可执行检查步骤；覆盖率目标表补充「目标参考值而非硬性 sign-off 线」说明
+- `README.md`：安装示例补充 Claude Code 与 OpenClaw 的 skills 目录路径
+
+## 1.6.0 - 2026-12-22
+
+### Added
+
+- 新增 `references/sva_assertions.md`：断言价值与分类、并发断言采样、implication、时序窗口与重复、系统函数、局部变量、bind、断言模板、常见错误、检查清单
+- 新增 `references/interrupt_reset.md`：中断类型与源建模、中断控制器与优先级仲裁、验证场景与竞态、复位类型、复位释放同步、复位期间行为与断言、检查清单
+- 新增 `references/peripheral_interfaces.md`：SPI / I2C / UART / GPIO / Timer / PWM / Watchdog 的协议、寄存器、FIFO、错误注入与检查清单
+- 新增 `references/sv_tb_infrastructure.md`：interface/modport、clocking block、virtual interface、program、mailbox/semaphore、struct/enum、类型转换、TB 模式
+
+### Changed
+
+- 覆盖率检查扩展为 24 个主题；SKILL.md 的 description、知识结构、Phase 0/2、快速索引同步接入 4 篇新文档
+
+## 1.7.0 - 2026-12-22
+
+### Added
+
+- 新增 `references/memory_storage.md`：SRAM / Flash 控制器、eMMC / SD、ECC（SEC-DED）、FIFO 专题
+- 新增 `references/dma_controller.md`：描述符/链表、内存一致性与 cache 交互、对齐与越界、错误处理
+- 新增 `references/cache_coherency.md`：MESI / MOESI、CHI / ACE / CCIX、snoop、状态转换与数据一致性
+- 新增 `references/highspeed_serial.md`：Ethernet MAC/PCS、USB、MIPI CSI/DSI、SerDes、错误注入与性能
+
+### Changed
+
+- 覆盖率检查扩展为 28 个主题；SKILL.md 的 description、知识结构、Phase 0/2、快速索引同步接入 4 篇新文档
+
 ## 1.5.0 - 2026-12-22
 
 ### Added
